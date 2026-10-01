@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Camera,
+  Check,
   ChevronDown,
   CircleCheckBig,
   MessageCircle,
@@ -19,7 +20,9 @@ import { whatsappLink } from '@/lib/contact';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Field, Chips, OptionCard, MoneyInput, SummaryRow, PAY_METHODS } from '../components/form';
+import { Field, Chips, SummaryRow } from '../components/form';
+import PaymentInput, { initialPayment, paymentsFrom, paidTotal, isPaymentValid } from '../components/PaymentInput';
+import { useGymSettings } from '@/lib/useGymSettings';
 import { PlanPicker, usePlans, isPlanValid } from '../components/PlanPicker';
 
 const STEPS = ['Details', 'Plan', 'Payment'];
@@ -50,9 +53,9 @@ const AddMember = () => {
   const [plan, setPlan] = useState(null); // { planName, planDuration, planAmount, custom? } | 'none'
   const [startDate, setStartDate] = useState(todayISO());
 
-  const [payChoice, setPayChoice] = useState('full'); // full | part | none
-  const [partAmount, setPartAmount] = useState('');
-  const [method, setMethod] = useState('cash');
+  const settings = useGymSettings();
+  const [withFee, setWithFee] = useState(true);
+  const [payment, setPayment] = useState(initialPayment());
 
   const [saving, setSaving] = useState(false);
   const [duplicate, setDuplicate] = useState(null);
@@ -71,13 +74,13 @@ const AddMember = () => {
   const price = hasPlan ? Number(plan.planAmount) || 0 : 0;
   const planOk = plan === 'none' || isPlanValid(plan);
 
-  const paidAmount = useMemo(() => {
-    if (payChoice === 'none') return 0;
-    if (payChoice === 'full') return price;
-    return Number(partAmount) || 0;
-  }, [payChoice, price, partAmount]);
-  const balance = Math.max(price - paidAmount, 0);
-  const paymentOk = payChoice !== 'part' || (paidAmount > 0 && (!hasPlan || paidAmount <= price));
+  // Today's bill: plan + (optional) admission fee. Paying less leaves dues,
+  // paying more is kept as advance — the member's balance carries both.
+  const fee = withFee ? settings.admissionFee : 0;
+  const total = price + fee;
+  const paidAmount = paidTotal(payment, total);
+  const balance = Math.round((total - paidAmount) * 100) / 100;
+  const paymentOk = isPaymentValid(payment, total);
 
   const endDate = hasPlan ? addDays(new Date(startDate), Number(plan.planDuration)) : null;
 
@@ -93,12 +96,12 @@ const AddMember = () => {
   const choosePlan = (p) => {
     setPlan(p);
     // Default to "paid in full" whenever the price changes.
-    setPayChoice('full');
+    setPayment(initialPayment());
   };
 
   const skipPlan = () => {
     setPlan('none');
-    setPayChoice('none');
+    setPayment(initialPayment(settings.admissionFee > 0 ? 'full' : 'none'));
     setStep(2);
   };
 
@@ -127,10 +130,9 @@ const AddMember = () => {
         data.append('planAmount', String(price));
         data.append('startDate', startDate);
       }
-      if (paidAmount > 0) {
-        data.append('amountPaid', String(paidAmount));
-        data.append('paymentMethod', method);
-      }
+      if (fee > 0) data.append('admissionFee', String(fee));
+      const payments = paymentsFrom(payment, total);
+      if (payments.length) data.append('payments', JSON.stringify(payments));
 
       const res = await axios.post('/api/members/onboard', data, {
         headers: { 'Content-Type': 'multipart/form-data' }
@@ -153,9 +155,8 @@ const AddMember = () => {
     setShowMore(false);
     setPlan(null);
     setStartDate(todayISO());
-    setPayChoice('full');
-    setPartAmount('');
-    setMethod('cash');
+    setPayment(initialPayment());
+    setWithFee(true);
     setDuplicate(null);
     setSaved(null);
     setStep(0);
@@ -324,43 +325,29 @@ const AddMember = () => {
         <div className="space-y-5">
           <h2 className="text-2xl font-bold">Did they pay?</h2>
 
-          <div className="space-y-3">
-            {(hasPlan
-              ? [
-                  { value: 'full', title: `Yes, paid ${formatINR(price)}`, desc: 'The full amount' },
-                  { value: 'part', title: 'Paid part of it', desc: 'Rest will be paid later' },
-                  { value: 'none', title: 'Not yet', desc: 'Will pay later' }
-                ]
-              : [
-                  { value: 'part', title: 'Yes, paid something', desc: 'e.g. a joining fee' },
-                  { value: 'none', title: 'No payment', desc: 'Nothing to record now' }
-                ]
-            ).map((o) => (
-              <OptionCard
-                key={o.value}
-                selected={payChoice === o.value}
-                onClick={() => setPayChoice(o.value)}
-                title={o.title}
-                desc={o.desc}
-              />
-            ))}
+          {/* Today's bill */}
+          <div className="rounded-2xl bg-card border divide-y">
+            {hasPlan && <SummaryRow label={plan.planName} value={formatINR(price)} />}
+            {settings.admissionFee > 0 && (
+              <button type="button" onClick={() => setWithFee((v) => !v)} className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left">
+                <span className="flex items-center gap-3">
+                  <span
+                    className={cn(
+                      'w-5 h-5 rounded-md border-2 flex items-center justify-center',
+                      withFee ? 'bg-primary border-primary text-primary-foreground' : 'border-input'
+                    )}
+                  >
+                    {withFee && <Check size={13} strokeWidth={3} />}
+                  </span>
+                  <span className="text-muted-foreground">Admission fee</span>
+                </span>
+                <span className={cn('font-semibold', !withFee && 'text-muted-foreground line-through')}>{formatINR(settings.admissionFee)}</span>
+              </button>
+            )}
+            <SummaryRow label="Total" value={formatINR(total)} />
           </div>
 
-          {payChoice === 'part' && (
-            <Field
-              label="How much did they pay?"
-              htmlFor="partAmount"
-              hint={hasPlan && paidAmount > price ? `That’s more than the plan price (${formatINR(price)})` : null}
-            >
-              <MoneyInput id="partAmount" min="1" value={partAmount} onChange={(e) => setPartAmount(e.target.value)} autoFocus />
-            </Field>
-          )}
-
-          {paidAmount > 0 && (
-            <Field label="Paid by">
-              <Chips options={PAY_METHODS} value={method} onChange={setMethod} />
-            </Field>
-          )}
+          <PaymentInput total={total} value={payment} onChange={setPayment} />
 
           {/* Summary */}
           <div className="rounded-2xl bg-card border divide-y">
@@ -372,11 +359,9 @@ const AddMember = () => {
               value={hasPlan ? `${plan.planName} · ${formatINR(price)}` : 'No plan yet'}
               sub={hasPlan && endDate ? `${format(new Date(startDate), 'd MMM')} – ${format(endDate, 'd MMM yyyy')}` : null}
             />
-            <SummaryRow
-              label="Paid now"
-              value={paidAmount > 0 ? `${formatINR(paidAmount)} · ${PAY_METHODS.find((m) => m.value === method)?.label}` : '—'}
-            />
-            {hasPlan && balance > 0 && <SummaryRow label="Still to pay" value={formatINR(balance)} danger />}
+            <SummaryRow label="Paid now" value={paidAmount > 0 ? formatINR(paidAmount) : '—'} />
+            {balance > 0 && <SummaryRow label="Will owe" value={formatINR(balance)} danger />}
+            {balance < 0 && <SummaryRow label="Advance kept" value={formatINR(-balance)} />}
           </div>
 
           {duplicate && (

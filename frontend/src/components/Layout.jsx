@@ -7,6 +7,7 @@ import {
   IndianRupee,
   Menu,
   CalendarCheck,
+  Settings2,
   LogOut,
   ChevronRight,
   Dumbbell
@@ -29,7 +30,8 @@ const tabs = [
 
 // Less frequent destinations, tucked behind "More".
 const moreLinks = [
-  { to: '/attendance', label: 'Attendance & QR check-in', hint: 'Who came today, print your QR code', icon: CalendarCheck }
+  { to: '/attendance', label: 'Attendance & QR check-in', hint: 'Who came today, print your QR code', icon: CalendarCheck },
+  { to: '/settings', label: 'Gym settings', hint: 'Admission fee, grace days, pauses', icon: Settings2 }
 ];
 
 const Layout = () => {

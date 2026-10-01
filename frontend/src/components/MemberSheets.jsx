@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, Trash2, Check, MessageCircle, CircleCheckBig } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -8,7 +8,12 @@ import { digitsOnly, localDigitsFromStored, toStoredPhone } from '../utils/phone
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ActionSheet from './ActionSheet';
-import { Field, Chips, OptionCard, MoneyInput, PAY_METHODS } from './form';
+import PaymentInput, { initialPayment, paymentsFrom, paidTotal, isPaymentValid } from './PaymentInput';
+import { Field, Chips, OptionCard, MoneyInput, SummaryRow, PAY_METHODS } from './form';
+import { currentPlan, daysUntil } from '@/lib/memberStatus';
+import { useGymSettings } from '@/lib/useGymSettings';
+import { whatsappLink, receiptMessage } from '@/lib/contact';
+import { cn } from '@/lib/utils';
 import { PlanPicker, usePlans, isPlanValid } from './PlanPicker';
 
 // Bottom sheets behind every button on the owner's member page.
@@ -28,25 +33,42 @@ const DeleteButton = ({ onClick, label }) => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Renew — pick a plan, then record what they paid, in one save.       */
+/* Renew — plan + old dues/advance (+ re-joining fee) in one save.     */
 /* ------------------------------------------------------------------ */
-export const RenewSheet = ({ open, onOpenChange, member, onDone }) => {
+
+// Same rule as the backend's smartStartDate, so the owner sees the date that will be used.
+const smartStart = (current, settings) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (!current) return { date: today, hint: null };
+  const end = new Date(current.endDate);
+  if (end >= today) return { date: end, hint: 'Starts when the current plan ends' };
+  const ago = -daysUntil(end);
+  if (ago <= settings.graceDays) return { date: end, hint: `Back-dated to when the plan ended (renewed within ${settings.graceDays} days)` };
+  return { date: today, hint: 'Starts today — they were away' };
+};
+
+const methodsText = (payments) =>
+  [...new Set(payments.map((p) => PAY_METHODS.find((m) => m.value === p.method)?.label || p.method))].join(' + ');
+
+export const RenewSheet = ({ open, onOpenChange, member, balance, onDone }) => {
   const plans = usePlans();
-  const current = member.memberships?.[0];
+  const settings = useGymSettings();
+  const current = currentPlan(member);
+  const lapsed = !!current && daysUntil(current.endDate) < -settings.lapsedAfterDays;
   const [plan, setPlan] = useState(null);
   const [startDate, setStartDate] = useState(todayISO());
-  const [payChoice, setPayChoice] = useState('full');
-  const [partAmount, setPartAmount] = useState('');
-  const [method, setMethod] = useState('cash');
+  const [startHint, setStartHint] = useState(null);
+  const [withFee, setWithFee] = useState(false);
+  const [payment, setPayment] = useState(initialPayment());
   const [saving, setSaving] = useState(false);
 
-  // Fresh form each time it opens: same plan as last time, starting when it ends.
+  // Fresh form each time it opens: same plan as last time, smart start date.
   useEffect(() => {
     if (!open) return;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const continues = current && new Date(current.endDate) > today;
-    setStartDate(continues ? toISODate(current.endDate) : todayISO());
+    const start = smartStart(current, settings);
+    setStartDate(toISODate(start.date));
+    setStartHint(start.hint);
     if (current) {
       const match = plans.find((p) => p.planName.toLowerCase() === current.planName.toLowerCase());
       setPlan(
@@ -57,32 +79,33 @@ export const RenewSheet = ({ open, onOpenChange, member, onDone }) => {
     } else {
       setPlan(null);
     }
-    setPayChoice('full');
-    setPartAmount('');
-    setMethod('cash');
-    // Re-run once the gym's own prices arrive, so the current plan matches a card.
-  }, [open, plans]); // eslint-disable-line react-hooks/exhaustive-deps
+    setWithFee(lapsed && settings.admissionFee > 0);
+    setPayment(initialPayment());
+    // Re-run once the gym's own prices/settings arrive.
+  }, [open, plans, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const price = plan ? Number(plan.planAmount) || 0 : 0;
-  const paid = payChoice === 'full' ? price : payChoice === 'part' ? Number(partAmount) || 0 : 0;
-  const continues = current && toISODate(current.endDate) === startDate;
-  const valid = isPlanValid(plan) && (payChoice !== 'part' || (paid > 0 && paid <= price));
+  const fee = withFee ? settings.admissionFee : 0;
+  const total = Math.max(price + fee + balance, 0);
+  const paid = paidTotal(payment, total);
+  const valid = isPlanValid(plan) && isPaymentValid(payment, total);
 
   const save = async () => {
     setSaving(true);
     try {
-      await axios.post('/api/memberships/renew-and-collect', {
+      const payments = paymentsFrom(payment, total);
+      const res = await axios.post('/api/memberships/renew-and-collect', {
         memberId: member.id,
         planName: plan.planName.trim(),
         planDuration: plan.planDuration,
         planAmount: price,
         startDate,
-        amountPaid: paid,
-        paymentMethod: method
+        rejoinFee: fee,
+        payments
       });
       toast.success(`${member.fullName.split(' ')[0]}’s plan renewed`);
       onOpenChange(false);
-      onDone();
+      onDone(payments.length ? { paid, methods: methodsText(payments), plan: res.data.membership, account: res.data.account } : null);
     } catch (error) {
       toast.error(errorText(error, 'Could not renew. Try again.'));
     } finally {
@@ -108,30 +131,53 @@ export const RenewSheet = ({ open, onOpenChange, member, onDone }) => {
           plan={plan}
           onChange={(p) => {
             setPlan(p);
-            setPayChoice('full');
+            setPayment(initialPayment());
           }}
           startDate={startDate}
-          onStartDate={(v) => setStartDate(v || todayISO())}
-          startHint={continues ? 'Starts when the current plan ends' : null}
+          onStartDate={(v) => {
+            setStartDate(v || todayISO());
+            setStartHint(null);
+          }}
+          startHint={startHint}
         />
 
         {plan && (
-          <div className="space-y-3">
-            <p className="text-base font-semibold">Did they pay?</p>
-            <OptionCard selected={payChoice === 'full'} onClick={() => setPayChoice('full')} title={`Yes, paid ${formatINR(price)}`} />
-            <OptionCard selected={payChoice === 'part'} onClick={() => setPayChoice('part')} title="Paid part of it" />
-            <OptionCard selected={payChoice === 'none'} onClick={() => setPayChoice('none')} title="Not yet" />
-            {payChoice === 'part' && (
-              <Field label="How much?" htmlFor="renewPart" error={paid > price ? `More than the plan price (${formatINR(price)})` : null}>
-                <MoneyInput id="renewPart" min="1" value={partAmount} onChange={(e) => setPartAmount(e.target.value)} autoFocus />
-              </Field>
-            )}
-            {paid > 0 && (
-              <Field label="Paid by">
-                <Chips options={PAY_METHODS} value={method} onChange={setMethod} />
-              </Field>
-            )}
-          </div>
+          <>
+            {/* What they owe today, line by line */}
+            <div className="rounded-2xl border divide-y divide-border/70">
+              <SummaryRow label={plan.planName || 'New plan'} value={formatINR(price)} />
+              {settings.admissionFee > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setWithFee((v) => !v)}
+                  className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={cn(
+                        'w-5 h-5 rounded-md border-2 flex items-center justify-center',
+                        withFee ? 'bg-primary border-primary text-primary-foreground' : 'border-input'
+                      )}
+                    >
+                      {withFee && <Check size={13} strokeWidth={3} />}
+                    </span>
+                    <span className="text-muted-foreground">Re-joining fee{lapsed ? '' : ' (optional)'}</span>
+                  </span>
+                  <span className={cn('font-semibold', !withFee && 'text-muted-foreground line-through')}>
+                    {formatINR(settings.admissionFee)}
+                  </span>
+                </button>
+              )}
+              {balance > 0 && <SummaryRow label="Old dues" value={`+ ${formatINR(balance)}`} danger />}
+              {balance < 0 && <SummaryRow label="Advance already paid" value={`− ${formatINR(-balance)}`} />}
+              <SummaryRow label="To pay now" value={formatINR(total)} />
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-base font-semibold">Did they pay?</p>
+              <PaymentInput total={total} value={payment} onChange={setPayment} />
+            </div>
+          </>
         )}
       </div>
     </ActionSheet>
@@ -139,38 +185,35 @@ export const RenewSheet = ({ open, onOpenChange, member, onDone }) => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Collect — record money received (e.g. the rest of a part-payment). */
+/* Collect — money towards what they owe (part-payments, extra fees).  */
 /* ------------------------------------------------------------------ */
 export const CollectSheet = ({ open, onOpenChange, member, balance, onDone }) => {
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState('cash');
+  const [payment, setPayment] = useState(initialPayment());
   const [date, setDate] = useState(todayISO());
-  const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    setAmount(balance > 0 ? String(balance) : '');
-    setMethod('cash');
+    setPayment(initialPayment(balance > 0 ? 'full' : 'other'));
     setDate(todayISO());
-    setNote(balance > 0 ? 'Balance payment' : '');
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = Number(amount) || 0;
+  const due = Math.max(balance, 0);
+  const paid = paidTotal(payment, due);
 
   const save = async () => {
     setSaving(true);
     try {
-      await axios.post('/api/payments', {
+      const payments = paymentsFrom(payment, due);
+      const res = await axios.post('/api/payments', {
         memberId: member.id,
-        amount: value,
-        paymentMethod: method,
+        payments,
         paymentDate: date,
-        remarks: note.trim() || undefined
+        remarks: due > 0 ? 'Dues payment' : 'Advance'
       });
-      toast.success(`${formatINR(value)} saved`);
+      toast.success(`${formatINR(paid)} saved`);
       onOpenChange(false);
-      onDone();
+      onDone({ paid, methods: methodsText(payments), account: res.data.account });
     } catch (error) {
       toast.error(errorText(error, 'Could not save the payment.'));
     } finally {
@@ -182,31 +225,24 @@ export const CollectSheet = ({ open, onOpenChange, member, balance, onDone }) =>
     <ActionSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Collect money"
-      description={balance > 0 ? `${formatINR(balance)} is still to pay for the current plan` : `From ${member.fullName}`}
+      title={due > 0 ? `Collect ${formatINR(due)}` : 'Take an advance'}
+      description={due > 0 ? `${member.fullName} owes this from earlier` : `${member.fullName} owes nothing — extra money is kept as advance`}
       footer={
-        <Button size="lg" className="w-full" disabled={value <= 0 || saving} onClick={save}>
-          {saving ? 'Saving…' : value > 0 ? `Save ${formatINR(value)}` : 'Save payment'}
+        <Button size="lg" className="w-full" disabled={paid <= 0 || !isPaymentValid(payment, due) || saving} onClick={save}>
+          {saving ? 'Saving…' : paid > 0 ? `Save ${formatINR(paid)}` : 'Save payment'}
         </Button>
       }
     >
       <div className="space-y-5">
-        <Field label="Amount" htmlFor="collectAmount">
-          <MoneyInput id="collectAmount" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label="Paid by">
-          <Chips options={PAY_METHODS} value={method} onChange={setMethod} />
-        </Field>
+        <PaymentInput total={due} value={payment} onChange={setPayment} allowNone={false} fullLabel={`Paid all ${formatINR(due)}`} />
         <Field label="Date" htmlFor="collectDate">
           <Input id="collectDate" type="date" value={date} onChange={(e) => setDate(e.target.value || todayISO())} />
-        </Field>
-        <Field label="Note (optional)" htmlFor="collectNote">
-          <Input id="collectNote" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Balance payment" />
         </Field>
       </div>
     </ActionSheet>
   );
 };
+
 
 /* ------------------------------------------------------------------ */
 /* Edit member details                                                 */
@@ -598,6 +634,375 @@ export const EditVisitSheet = ({ visit, onOpenChange, onDone }) => {
           <Input id="visitOut" type="datetime-local" value={form.checkOut} onChange={(e) => setForm({ ...form, checkOut: e.target.value })} />
         </Field>
       </div>
+    </ActionSheet>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Receipt — offered right after money is saved                        */
+/* ------------------------------------------------------------------ */
+export const ReceiptSheet = ({ receipt, onOpenChange, member, gymName }) => {
+  if (!receipt) return null;
+  const plan = receipt.plan || currentPlan(member);
+  const balance = receipt.account?.balance ?? 0;
+  const link = whatsappLink(
+    member.phoneNumber,
+    receiptMessage({
+      memberName: member.fullName,
+      gymName,
+      paid: receipt.paid,
+      methods: receipt.methods,
+      planName: plan?.planName,
+      planEnd: plan ? format(new Date(plan.endDate), 'd MMM yyyy') : null,
+      balance
+    })
+  );
+
+  return (
+    <ActionSheet
+      open
+      onOpenChange={onOpenChange}
+      title={`${formatINR(receipt.paid)} received`}
+      description={
+        balance > 0 ? `${formatINR(balance)} is still due` : balance < 0 ? `${formatINR(-balance)} kept as advance` : 'Nothing due now'
+      }
+      footer={
+        <div className="space-y-2">
+          {link && (
+            <Button size="lg" className="w-full" asChild>
+              <a href={link} target="_blank" rel="noreferrer" onClick={() => onOpenChange(false)}>
+                <MessageCircle /> Send receipt on WhatsApp
+              </a>
+            </Button>
+          )}
+          <Button variant="ghost" className="w-full" onClick={() => onOpenChange(false)}>
+            Done
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex justify-center py-2">
+        <span className="w-16 h-16 rounded-full bg-success/10 text-success flex items-center justify-center">
+          <CircleCheckBig size={32} />
+        </span>
+      </div>
+    </ActionSheet>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Add a charge — PT, locker, products, admission, old dues…           */
+/* ------------------------------------------------------------------ */
+const CHARGE_TYPES = [
+  { value: 'training', label: 'Personal training' },
+  { value: 'locker', label: 'Locker' },
+  { value: 'product', label: 'Supplements / product' },
+  { value: 'admission', label: 'Admission fee' },
+  { value: 'penalty', label: 'Late fee / penalty' },
+  { value: 'opening_balance', label: 'Old dues (before GymFlow)' },
+  { value: 'other', label: 'Something else' }
+];
+
+export const chargeLabel = (kind) =>
+  kind === 'waiver' ? 'Dues forgiven' : CHARGE_TYPES.find((c) => c.value === kind)?.label || 'Charge';
+
+export const AddChargeSheet = ({ open, onOpenChange, member, onDone }) => {
+  const settings = useGymSettings();
+  const [kind, setKind] = useState('training');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setKind('training');
+    setAmount('');
+    setNote('');
+  }, [open]);
+
+  const pick = (k) => {
+    setKind(k);
+    if (k === 'admission' && settings.admissionFee > 0 && !amount) setAmount(String(settings.admissionFee));
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await axios.post('/api/charges', { memberId: member.id, kind, amount: Number(amount), description: note.trim() || undefined });
+      toast.success(`${formatINR(amount)} added to what they owe`);
+      onOpenChange(false);
+      onDone();
+    } catch (error) {
+      toast.error(errorText(error, 'Could not add the charge.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ActionSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add a charge"
+      description="Something they owe besides their plan"
+      footer={
+        <Button size="lg" className="w-full" disabled={!(Number(amount) > 0) || saving} onClick={save}>
+          {saving ? 'Saving…' : Number(amount) > 0 ? `Add ${formatINR(amount)}` : 'Add charge'}
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        <Field label="What for?">
+          <Chips options={CHARGE_TYPES} value={kind} onChange={pick} />
+        </Field>
+        <Field
+          label="Amount"
+          htmlFor="chargeAmount"
+          hint={kind === 'opening_balance' ? 'Money they already owed before you started using GymFlow' : null}
+        >
+          <MoneyInput id="chargeAmount" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label="Note (optional)" htmlFor="chargeNote">
+          <Input id="chargeNote" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. 12 PT sessions" />
+        </Field>
+        <p className="text-sm text-muted-foreground">This is added to what they owe. Use “Collect money” when they pay.</p>
+      </div>
+    </ActionSheet>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Forgive dues — reduce what they owe without counting it as income   */
+/* ------------------------------------------------------------------ */
+export const WaiveSheet = ({ open, onOpenChange, member, balance, onDone }) => {
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setAmount(balance > 0 ? String(balance) : '');
+    setNote('');
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const value = Number(amount) || 0;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await axios.post('/api/charges', { memberId: member.id, kind: 'waiver', amount: value, description: note.trim() || undefined });
+      toast.success(`${formatINR(value)} forgiven`);
+      onOpenChange(false);
+      onDone();
+    } catch (error) {
+      toast.error(errorText(error, 'Could not save.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ActionSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Forgive dues"
+      description={`${member.fullName} owes ${formatINR(balance)}. Forgiven money is not counted as collected.`}
+      footer={
+        <Button size="lg" className="w-full" disabled={value <= 0 || value > balance || saving} onClick={save}>
+          {saving ? 'Saving…' : value > 0 ? `Forgive ${formatINR(value)}` : 'Forgive'}
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        <Field label="Amount to forgive" htmlFor="waiveAmount" error={value > balance ? `They only owe ${formatINR(balance)}` : null}>
+          <MoneyInput id="waiveAmount" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label="Reason (optional)" htmlFor="waiveNote">
+          <Input id="waiveNote" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Discount, round-off" />
+        </Field>
+      </div>
+    </ActionSheet>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Refund — give back advance, or unused fees when someone leaves      */
+/* ------------------------------------------------------------------ */
+export const RefundSheet = ({ open, onOpenChange, member, balance, onDone }) => {
+  const advance = Math.max(-balance, 0);
+  const [mode, setMode] = useState('advance');
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState('cash');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setMode(advance > 0 ? 'advance' : 'leaving');
+    setAmount(advance > 0 ? String(advance) : '');
+    setMethod('cash');
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const value = Number(amount) || 0;
+  const tooMuch = mode === 'advance' && value > advance;
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await axios.post('/api/refunds', { memberId: member.id, amount: value, method, leaving: mode === 'leaving' });
+      toast.success(`${formatINR(value)} refund saved`);
+      onOpenChange(false);
+      onDone();
+    } catch (error) {
+      toast.error(errorText(error, 'Could not save the refund.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ActionSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Give money back"
+      description="Refunds are taken out of your collection totals"
+      footer={
+        <Button
+          size="lg"
+          variant={mode === 'leaving' ? 'destructive' : 'default'}
+          className="w-full"
+          disabled={value <= 0 || tooMuch || saving}
+          onClick={save}
+        >
+          {saving ? 'Saving…' : value > 0 ? `Refund ${formatINR(value)}` : 'Refund'}
+        </Button>
+      }
+    >
+      <div className="space-y-5">
+        <div className="space-y-3">
+          {advance > 0 && (
+            <OptionCard
+              selected={mode === 'advance'}
+              onClick={() => {
+                setMode('advance');
+                setAmount(String(advance));
+              }}
+              title={`Return their advance (${formatINR(advance)})`}
+              desc="Their plan stays as it is"
+            />
+          )}
+          <OptionCard
+            selected={mode === 'leaving'}
+            onClick={() => {
+              setMode('leaving');
+              setAmount('');
+            }}
+            title="They are leaving the gym"
+            desc="Return unused fees, end the plan today, mark inactive"
+          />
+        </div>
+        <Field label="Amount" htmlFor="refundAmount" error={tooMuch ? `Their advance is ${formatINR(advance)}` : null}>
+          <MoneyInput id="refundAmount" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label="Given back by">
+          <Chips options={PAY_METHODS} value={method} onChange={setMethod} />
+        </Field>
+      </div>
+    </ActionSheet>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Pause — travel, injury: the plan's end date moves out              */
+/* ------------------------------------------------------------------ */
+export const PauseSheet = ({ open, onOpenChange, plan, onDone }) => {
+  const settings = useGymSettings();
+  const [days, setDays] = useState('7');
+  const [from, setFrom] = useState(todayISO());
+  const [saving, setSaving] = useState(false);
+  const pausedNow = !!plan?.pausedUntil && new Date(plan.pausedUntil) > new Date();
+  const left = Math.max(settings.freezeMaxDays - (plan?.pausedDays || 0), 0);
+
+  useEffect(() => {
+    if (!open) return;
+    setDays(String(Math.min(7, left) || ''));
+    setFrom(todayISO());
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!plan) return null;
+
+  const n = parseInt(days, 10) || 0;
+  const newEnd = new Date(plan.endDate);
+  newEnd.setDate(newEnd.getDate() + n);
+
+  const run = async (path, body, message) => {
+    setSaving(true);
+    try {
+      await axios.post(`/api/memberships/${plan.id}/${path}`, body);
+      toast.success(message);
+      onOpenChange(false);
+      onDone();
+    } catch (error) {
+      toast.error(errorText(error, 'Could not change the plan.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (pausedNow) {
+    return (
+      <ActionSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Plan is paused"
+        description={`Paused till ${format(new Date(plan.pausedUntil), 'd MMM yyyy')}. Back early? Resume, and the unused days come off the end date.`}
+        footer={
+          <Button size="lg" className="w-full" disabled={saving} onClick={() => run('resume', {}, 'Plan running again')}>
+            {saving ? 'Saving…' : 'Resume now'}
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <ActionSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Pause plan"
+      description={
+        left > 0 ? `Travelling or injured? Up to ${left} more day${left === 1 ? '' : 's'} for this plan.` : 'This plan has used all its pause days.'
+      }
+      footer={
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={n <= 0 || n > left || saving}
+          onClick={() => run('pause', { days: n, from }, `Paused for ${n} days`)}
+        >
+          {saving ? 'Saving…' : n > 0 ? `Pause for ${n} days` : 'Pause'}
+        </Button>
+      }
+    >
+      {left > 0 && (
+        <div className="space-y-5">
+          <Field label="How many days?">
+            <Chips
+              options={[7, 15, 30].filter((d) => d <= left).map((d) => ({ value: String(d), label: `${d} days` }))}
+              value={days}
+              onChange={setDays}
+            />
+            <Input type="number" inputMode="numeric" min="1" max={left} value={days} onChange={(e) => setDays(e.target.value)} aria-label="Days" />
+          </Field>
+          <Field label="From" htmlFor="pauseFrom">
+            <Input id="pauseFrom" type="date" value={from} onChange={(e) => setFrom(e.target.value || todayISO())} />
+          </Field>
+          {n > 0 && n <= left && (
+            <p className="font-medium">
+              Plan will now end on <span className="text-primary">{format(newEnd, 'd MMM yyyy')}</span>
+            </p>
+          )}
+        </div>
+      )}
     </ActionSheet>
   );
 };

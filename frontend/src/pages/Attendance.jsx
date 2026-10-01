@@ -32,6 +32,12 @@ import { Field } from '../components/form';
 
 const POLL_INTERVAL = 8000;
 
+// Trained today on a plan that has already ended (gym policy: allow, but flag it).
+const planEnded = (member) => {
+  const end = member.memberships?.[0]?.endDate;
+  return !end || new Date(end) < new Date();
+};
+
 const Attendance = () => {
   const { user } = useAuth();
   const [today, setToday] = useState(null);
@@ -148,6 +154,7 @@ const Attendance = () => {
                     <span className="block text-sm text-muted-foreground">
                       {format(new Date(r.checkInTime), 'h:mm a')}
                       {r.checkOutTime && ` – ${format(new Date(r.checkOutTime), 'h:mm a')}`}
+                      {planEnded(r.member) && <span className="text-destructive font-semibold"> · Plan ended</span>}
                     </span>
                   </span>
                 </Link>

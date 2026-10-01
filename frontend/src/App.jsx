@@ -11,6 +11,7 @@ import Members from './pages/Members';
 import MemberDetails from './pages/MemberDetails';
 import AddMember from './pages/AddMember';
 import Money from './pages/Money';
+import Settings from './pages/Settings';
 import Attendance from './pages/Attendance';
 import CheckIn from './pages/CheckIn';
 import RenewLicense from './pages/RenewLicense';
@@ -71,6 +72,7 @@ function App() {
             <Route path="due-members" element={<Money />} />
             <Route path="payments" element={<Money />} />
             <Route path="attendance" element={<Attendance />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
 
           <Route element={<SuperAdminRoute><SuperAdminLayout /></SuperAdminRoute>}>

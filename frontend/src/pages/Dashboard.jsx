@@ -68,8 +68,9 @@ const Dashboard = () => {
   }
 
   const stats = data?.stats || {};
-  // Expired first, then whoever's plan ends soonest.
-  const due = [...(data?.dueMembers || [])].sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
+  // Already ordered by the server: plan ended, ending soon, then money owed.
+  const due = data?.dueMembers || [];
+  const dueCount = stats.dueMembersCount ?? due.length;
   const payments = data?.recentPayments || [];
   const isNewGym = (stats.totalMembers ?? 0) === 0;
 
@@ -110,7 +111,7 @@ const Dashboard = () => {
             <div className="relative grid grid-cols-3 gap-2 mt-6">
               <HeroStat to="/members" icon={Users} value={stats.activeMembers ?? 0} label="Members" />
               <HeroStat to="/attendance" icon={CalendarCheck} value={stats.todayAttendance ?? 0} label="Came today" />
-              <HeroStat to="/due-members" icon={BellRing} value={due.length} label="Fees due" highlight={due.length > 0} />
+              <HeroStat to="/due-members" icon={BellRing} value={dueCount} label="Fees due" highlight={dueCount > 0} />
             </div>
           </section>
 
@@ -122,7 +123,11 @@ const Dashboard = () => {
 
           {/* Who needs a renewal */}
           <section>
-            <SectionHeader title="Fees due" subtitle="Ended, or ending in the next 7 days" to={due.length > 0 ? '/due-members' : null} />
+            <SectionHeader
+              title="Fees due"
+              subtitle={stats.toCollectTotal > 0 ? `${formatINR(stats.toCollectTotal)} to collect from ${dueCount} ${dueCount === 1 ? 'person' : 'people'}` : 'Plans ending this week, or money owed'}
+              to={dueCount > 0 ? '/due-members' : null}
+            />
             {due.length === 0 ? (
               <div className="surface p-8 text-center">
                 <div className="w-14 h-14 mx-auto rounded-2xl bg-success/10 text-success flex items-center justify-center">
@@ -161,7 +166,10 @@ const Dashboard = () => {
                         {p.paymentMethod ? ` · ${formatPaymentMethod(p.paymentMethod)}` : ''}
                       </p>
                     </div>
-                    <p className="font-bold tabular-nums text-success">+{formatINR(p.amount)}</p>
+                    <p className={cn('font-bold tabular-nums', p.kind === 'refund' ? 'text-destructive' : 'text-success')}>
+                      {p.kind === 'refund' ? '−' : '+'}
+                      {formatINR(p.amount)}
+                    </p>
                   </Link>
                 ))}
               </div>

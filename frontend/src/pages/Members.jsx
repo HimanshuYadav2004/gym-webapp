@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { downloadCSV } from '../utils/csv';
 import { digitsOnly } from '../utils/phone';
+import { formatINR } from '../utils/currency';
 import { getMemberStatus } from '@/lib/memberStatus';
 import { callLink } from '@/lib/contact';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,11 @@ import MemberAvatar from '../components/MemberAvatar';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
+  { key: 'owes', label: 'Owes money' },
   { key: 'due', label: 'Due soon' },
   { key: 'expired', label: 'Expired' },
   { key: 'active', label: 'Active' },
+  { key: 'paused', label: 'Paused' },
   { key: 'inactive', label: 'Inactive' }
 ];
 
@@ -64,6 +67,7 @@ const Members = () => {
     const c = { all: withStatus.length };
     withStatus.forEach((m) => {
       c[m.status.key] = (c[m.status.key] || 0) + 1;
+      if (m.balance > 0) c.owes = (c.owes || 0) + 1;
     });
     return c;
   }, [withStatus]);
@@ -72,7 +76,7 @@ const Members = () => {
   const termDigits = digitsOnly(search);
 
   const visible = withStatus.filter((m) => {
-    if (filter !== 'all' && m.status.key !== filter) return false;
+    if (filter === 'owes' ? !(m.balance > 0) : filter !== 'all' && m.status.key !== filter) return false;
     if (!term) return true;
     return (
       m.fullName.toLowerCase().includes(term) ||
@@ -250,7 +254,11 @@ const MemberRow = ({ member }) => {
               <span className="line-clamp-2 break-words">{member.address}</span>
             </p>
           )}
-          <p className={cn('text-sm font-medium mt-0.5', statusText[status.tone])}>{status.detail}</p>
+          <p className={cn('text-sm font-medium mt-0.5', statusText[status.tone])}>
+            {status.detail}
+            {member.balance > 0 && <span className="text-destructive"> · owes {formatINR(member.balance)}</span>}
+            {member.balance < 0 && <span className="text-success"> · {formatINR(-member.balance)} advance</span>}
+          </p>
         </div>
       </Link>
       {tel && (

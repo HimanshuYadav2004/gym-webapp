@@ -230,6 +230,15 @@ const CheckIn = () => {
               </>
             )}
 
+            {result.planEnded && (
+              <div className="mt-5 rounded-2xl bg-warning/10 text-left p-4">
+                <p className="font-semibold text-warning">Your plan has ended</p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {result.planEndDate ? `It ended on ${format(new Date(result.planEndDate), 'd MMM yyyy')}. ` : ''}Please renew at the front desk today.
+                </p>
+              </div>
+            )}
+
             <Button variant="ghost" className="w-full mt-6 text-muted-foreground" onClick={reset}>
               Check in someone else
             </Button>

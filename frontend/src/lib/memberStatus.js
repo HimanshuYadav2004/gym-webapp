@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { formatINR } from '../utils/currency';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const DUE_SOON_DAYS = 7;
@@ -12,22 +13,37 @@ export const daysUntil = (date) => {
   return Math.round((end - today) / DAY);
 };
 
-// One plain-language status per member, so every screen says the same thing.
-//   key:    active | due | expired | noplan | inactive  (used for filters)
+// The plan that counts: newest one that wasn't cancelled.
+export const currentPlan = (member) => member?.memberships?.find((m) => m.status !== 'cancelled') ?? null;
+
+export const isPaused = (plan) => {
+  if (!plan?.pausedFrom || !plan?.pausedUntil) return false;
+  const now = new Date();
+  return now >= new Date(plan.pausedFrom) && now < new Date(plan.pausedUntil);
+};
+
+// One plain-language plan status per member, so every screen says the same thing.
+//   key:    active | due | expired | paused | noplan | inactive  (used for filters)
 //   label:  short badge text
 //   detail: the sentence an owner actually reads
 //   tone:   Badge variant
-export const getMemberStatus = (member, endDate = member?.memberships?.[0]?.endDate) => {
+export const getMemberStatus = (member, plan = currentPlan(member)) => {
   if (member && member.isActive === false) {
     return { key: 'inactive', label: 'Inactive', detail: 'Marked inactive', tone: 'neutral' };
   }
-
-  if (!endDate) {
+  if (!plan?.endDate) {
     return { key: 'noplan', label: 'No plan', detail: 'No plan added yet', tone: 'neutral' };
   }
+  if (isPaused(plan)) {
+    return {
+      key: 'paused',
+      label: 'Paused',
+      detail: `Paused till ${format(new Date(plan.pausedUntil), 'd MMM')}`,
+      tone: 'neutral'
+    };
+  }
 
-  const days = daysUntil(endDate);
-
+  const days = daysUntil(plan.endDate);
   if (days < 0) {
     const ago = -days;
     return {
@@ -38,7 +54,6 @@ export const getMemberStatus = (member, endDate = member?.memberships?.[0]?.endD
       days
     };
   }
-
   if (days <= DUE_SOON_DAYS) {
     return {
       key: 'due',
@@ -48,29 +63,13 @@ export const getMemberStatus = (member, endDate = member?.memberships?.[0]?.endD
       days
     };
   }
-
-  return {
-    key: 'active',
-    label: 'Active',
-    detail: `Active till ${format(new Date(endDate), 'd MMM yyyy')}`,
-    tone: 'success',
-    days
-  };
+  return { key: 'active', label: 'Active', detail: `Active till ${format(new Date(plan.endDate), 'd MMM yyyy')}`, tone: 'success', days };
 };
 
-// Plans created before the redesign were often paid in separate, unordered
-// steps, so their payments can't be matched to them reliably — only track
-// "still to pay" for plans created from this date on.
-const BALANCE_TRACKING_SINCE = new Date('2026-10-01T00:00:00+05:30');
-
-// How much of the current plan is still unpaid (0 when fully paid or unknown).
-export const getBalance = (member) => {
-  const plan = member?.memberships?.[0];
-  if (!plan || new Date(plan.createdAt) < BALANCE_TRACKING_SINCE) return 0;
-  // A minute of slack: the joining/renewal payment is saved alongside the plan.
-  const since = new Date(plan.createdAt).getTime() - 60 * 1000;
-  const paid = (member.payments || [])
-    .filter((p) => new Date(p.createdAt).getTime() >= since)
-    .reduce((sum, p) => sum + Number(p.amount), 0);
-  return Math.max(Number(plan.planAmount) - paid, 0);
+// The money side, from the server-computed balance (+ owes, − advance).
+export const getMoneyStatus = (balance) => {
+  const b = Number(balance) || 0;
+  if (b > 0) return { key: 'owes', label: `Owes ${formatINR(b)}`, tone: 'danger', amount: b };
+  if (b < 0) return { key: 'advance', label: `${formatINR(-b)} advance`, tone: 'success', amount: -b };
+  return { key: 'clear', label: 'All paid', tone: 'neutral', amount: 0 };
 };

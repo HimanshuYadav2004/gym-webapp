@@ -10,10 +10,16 @@ import {
   IndianRupee,
   Pencil,
   Trash2,
-  ChevronRight,
   ArrowDownLeft,
+  ArrowUpRight,
   CalendarCheck,
-  ChevronDown
+  ChevronDown,
+  Plus,
+  HandCoins,
+  Undo2,
+  PauseCircle,
+  Receipt,
+  BadgePercent
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -21,7 +27,8 @@ import { format } from 'date-fns';
 import { useAuth } from '../context/AuthContext';
 import { formatINR, formatPaymentMethod } from '../utils/currency';
 import { formatPhoneDisplay } from '../utils/phone';
-import { getMemberStatus, getBalance } from '@/lib/memberStatus';
+import { getMemberStatus, getMoneyStatus, currentPlan, isPaused } from '@/lib/memberStatus';
+import { setGymSettingsCache } from '@/lib/useGymSettings';
 import { callLink, whatsappLink, reminderMessage } from '@/lib/contact';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -37,7 +44,13 @@ import {
   EditMemberSheet,
   EditPaymentSheet,
   EditPlanSheet,
-  EditVisitSheet
+  EditVisitSheet,
+  ReceiptSheet,
+  AddChargeSheet,
+  WaiveSheet,
+  RefundSheet,
+  PauseSheet,
+  chargeLabel
 } from '../components/MemberSheets';
 
 const statusPanel = {
@@ -54,19 +67,23 @@ const MemberDetails = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [member, setMember] = useState(null);
+  const [account, setAccount] = useState({ balance: 0 });
   const [totalVisits, setTotalVisits] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const [sheet, setSheet] = useState(null); // 'renew' | 'collect' | 'edit' | 'more'
+  // 'renew' | 'collect' | 'edit' | 'more' | 'charge' | 'waive' | 'refund' | 'pause'
+  const [sheet, setSheet] = useState(null);
+  const [receipt, setReceipt] = useState(null);
   const [editingPayment, setEditingPayment] = useState(null);
   const [editingPlan, setEditingPlan] = useState(null);
   const [editingVisit, setEditingVisit] = useState(null);
-  const [showAllPayments, setShowAllPayments] = useState(false);
 
   const load = async () => {
     try {
       const res = await axios.get(`/api/members/${id}`);
       setMember(res.data.member);
+      setAccount(res.data.account || { balance: 0 });
+      if (res.data.settings) setGymSettingsCache(res.data.settings);
     } catch {
       toast.error('Could not open this member');
       navigate('/members');
@@ -85,12 +102,12 @@ const MemberDetails = () => {
     load();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Home's "Renew" button lands here with ?renew=1 — open the sheet straight away.
+  // Home's "Renew" lands here with ?renew=1 and "Collect" with ?collect=1.
   useEffect(() => {
-    if (member && searchParams.get('renew')) {
-      setSheet('renew');
-      setSearchParams({}, { replace: true });
-    }
+    if (!member) return;
+    if (searchParams.get('renew')) setSheet('renew');
+    else if (searchParams.get('collect')) setSheet('collect');
+    if (searchParams.toString()) setSearchParams({}, { replace: true });
   }, [member]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const deleteMember = async () => {
@@ -104,21 +121,50 @@ const MemberDetails = () => {
     }
   };
 
+  const deleteCharge = async (charge) => {
+    if (!window.confirm(`Remove “${chargeLabel(charge.kind)}” (${formatINR(Math.abs(charge.amount))})?`)) return;
+    try {
+      await axios.delete(`/api/charges/${charge.id}`);
+      toast.success('Removed');
+      load();
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Could not remove it');
+    }
+  };
+
   if (loading || !member) return <MemberSkeleton />;
 
-  const status = getMemberStatus(member);
-  const plan = member.memberships?.[0];
-  const balance = getBalance(member);
+  const plan = currentPlan(member);
+  const status = getMemberStatus(member, plan);
+  const balance = Number(account.balance) || 0;
+  const money = getMoneyStatus(balance);
+  const owes = balance > 0;
+
+  // Which buttons make sense right now (see the plan × money table).
+  const planNeedsRenewal = ['expired', 'due', 'noplan', 'inactive'].includes(status.key);
+  const primary = planNeedsRenewal ? 'renew' : owes ? 'collect' : null;
+  const showCollect = owes && status.key !== 'expired' && status.key !== 'noplan' && status.key !== 'inactive';
+
   const tel = callLink(member.phoneNumber);
+  const remindAmount = planNeedsRenewal ? Math.max(Number(plan?.planAmount || 0) + balance, 0) : balance;
   const wa = whatsappLink(
     member.phoneNumber,
-    status.key === 'due' || status.key === 'expired'
-      ? reminderMessage({ memberName: member.fullName, gymName: user?.gymName, statusDetail: status.detail, amount: plan?.planAmount })
+    planNeedsRenewal || owes
+      ? reminderMessage({
+          memberName: member.fullName,
+          gymName: user?.gymName,
+          statusDetail: status.detail,
+          amount: remindAmount,
+          duesOnly: !planNeedsRenewal
+        })
       : undefined
   );
-  const payments = member.payments || [];
-  const visiblePayments = showAllPayments ? payments : payments.slice(0, 5);
+
   const closeSheet = (open) => !open && setSheet(null);
+  const afterMoney = (r) => {
+    load();
+    if (r?.paid > 0) setReceipt(r);
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -147,7 +193,7 @@ const MemberDetails = () => {
         </div>
       </section>
 
-      {/* Plan status */}
+      {/* Plan + money at a glance */}
       <section className="surface overflow-hidden">
         <div className={cn('px-5 py-4', statusPanel[status.tone])}>
           <p className="text-sm font-semibold opacity-80">{status.label}</p>
@@ -159,106 +205,66 @@ const MemberDetails = () => {
               <p className="font-semibold truncate">{plan.planName}</p>
               <p className="text-sm text-muted-foreground">
                 {format(new Date(plan.startDate), 'd MMM')} – {format(new Date(plan.endDate), 'd MMM yyyy')} · {durationLabel(plan.planDuration)}
+                {plan.pausedDays > 0 && ` · +${plan.pausedDays}d paused`}
               </p>
             </div>
             <p className="text-lg font-bold tabular-nums shrink-0">{formatINR(plan.planAmount)}</p>
           </div>
         ) : (
-          <p className="px-5 py-4 text-muted-foreground">Tap Renew to give them a plan.</p>
+          <p className="px-5 py-4 text-muted-foreground">No plan yet.</p>
         )}
-        {balance > 0 && (
-          <button
-            onClick={() => setSheet('collect')}
-            className="w-full flex items-center justify-between gap-3 px-5 py-3.5 border-t border-border/70 bg-destructive/5 text-left"
-          >
-            <span>
-              <span className="block font-bold text-destructive">{formatINR(balance)} still to pay</span>
-              <span className="block text-sm text-muted-foreground">Tap to collect it</span>
-            </span>
-            <ChevronRight size={20} className="text-muted-foreground" />
-          </button>
-        )}
-      </section>
-
-      {/* Main actions */}
-      <section className="grid grid-cols-2 gap-3">
-        <Button size="lg" onClick={() => setSheet('renew')} className="col-span-2">
-          <RefreshCw /> Renew plan
-        </Button>
-        <Button size="lg" variant="secondary" onClick={() => setSheet('collect')} className="col-span-2">
-          <IndianRupee /> Collect money
-        </Button>
-        <ActionLink href={tel} icon={Phone} label="Call" />
-        <ActionLink href={wa} icon={MessageCircle} label="WhatsApp" external />
-      </section>
-
-      {/* Payments */}
-      <section>
-        <h2 className="section-title mb-3">Payments</h2>
-        {payments.length === 0 ? (
-          <EmptyRow text="No payments yet" />
-        ) : (
-          <div className="surface divide-y divide-border/70 overflow-hidden">
-            {visiblePayments.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => setEditingPayment(p)}
-                className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-accent transition-colors"
-              >
-                <span className="w-10 h-10 rounded-full bg-success/10 text-success flex items-center justify-center shrink-0">
-                  <ArrowDownLeft size={18} />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold">{format(new Date(p.paymentDate), 'd MMM yyyy')}</span>
-                  <span className="block text-sm text-muted-foreground truncate">
-                    {formatPaymentMethod(p.paymentMethod)}
-                    {p.remarks ? ` · ${p.remarks}` : ''}
-                  </span>
-                </span>
-                <span className="font-bold tabular-nums">{formatINR(p.amount)}</span>
-              </button>
-            ))}
-            {payments.length > 5 && (
-              <button
-                onClick={() => setShowAllPayments((v) => !v)}
-                className="w-full py-3 text-sm font-semibold text-primary active:bg-accent"
-              >
-                {showAllPayments ? 'Show less' : `Show all ${payments.length} payments`}
-              </button>
+        <div
+          className={cn(
+            'px-5 py-3.5 border-t border-border/70 flex items-center justify-between gap-3',
+            money.key === 'owes' && 'bg-destructive/5',
+            money.key === 'advance' && 'bg-success/5'
+          )}
+        >
+          <span className="text-muted-foreground">Account</span>
+          <span
+            className={cn(
+              'font-bold',
+              money.key === 'owes' && 'text-destructive',
+              money.key === 'advance' && 'text-success',
+              money.key === 'clear' && 'text-muted-foreground'
             )}
-          </div>
+          >
+            {money.label}
+          </span>
+        </div>
+      </section>
+
+      {/* Actions — only what makes sense right now */}
+      <section className="space-y-3">
+        {primary === 'renew' && (
+          <Button size="lg" className="w-full" onClick={() => setSheet('renew')}>
+            <RefreshCw /> {status.key === 'noplan' ? 'Give a plan' : 'Renew plan'}
+            {owes && ` · ${formatINR(remindAmount)}`}
+          </Button>
+        )}
+        {showCollect && (
+          <Button size="lg" variant={primary === 'collect' ? 'default' : 'secondary'} className="w-full" onClick={() => setSheet('collect')}>
+            <IndianRupee /> Collect {formatINR(balance)}
+          </Button>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <ActionLink href={tel} icon={Phone} label="Call" />
+          <ActionLink href={wa} icon={MessageCircle} label={planNeedsRenewal || owes ? 'Remind' : 'WhatsApp'} external />
+        </div>
+        {!planNeedsRenewal && (
+          <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setSheet('renew')}>
+            <RefreshCw /> Renew early
+          </Button>
         )}
       </section>
 
-      {/* Plan history */}
-      {member.memberships?.length > 0 && (
-        <section>
-          <h2 className="section-title mb-3">Plan history</h2>
-          <div className="surface divide-y divide-border/70 overflow-hidden">
-            {member.memberships.map((m, i) => (
-              <button
-                key={m.id}
-                onClick={() => setEditingPlan(m)}
-                className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-accent transition-colors"
-              >
-                <span className="flex-1 min-w-0">
-                  <span className="flex items-center gap-2">
-                    <span className="font-semibold truncate">{m.planName}</span>
-                    {i === 0 && <Badge variant="neutral">Current</Badge>}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    {format(new Date(m.startDate), 'd MMM yyyy')} – {format(new Date(m.endDate), 'd MMM yyyy')}
-                  </span>
-                </span>
-                <span className="font-semibold tabular-nums">{formatINR(m.planAmount)}</span>
-                <Pencil size={16} className="text-muted-foreground shrink-0" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      <AccountHistory
+        member={member}
+        onPayment={setEditingPayment}
+        onPlan={setEditingPlan}
+        onCharge={deleteCharge}
+      />
 
-      {/* Visits */}
       <VisitsSection memberId={id} member={member} totalVisits={totalVisits} onEdit={setEditingVisit} />
 
       <p className="text-center text-sm text-muted-foreground pb-2">
@@ -266,15 +272,31 @@ const MemberDetails = () => {
       </p>
 
       {/* Sheets */}
-      <RenewSheet open={sheet === 'renew'} onOpenChange={closeSheet} member={member} onDone={load} />
-      <CollectSheet open={sheet === 'collect'} onOpenChange={closeSheet} member={member} balance={balance} onDone={load} />
+      <RenewSheet open={sheet === 'renew'} onOpenChange={closeSheet} member={member} balance={balance} onDone={afterMoney} />
+      <CollectSheet open={sheet === 'collect'} onOpenChange={closeSheet} member={member} balance={balance} onDone={afterMoney} />
       <EditMemberSheet open={sheet === 'edit'} onOpenChange={closeSheet} member={member} onDone={load} />
+      <AddChargeSheet open={sheet === 'charge'} onOpenChange={closeSheet} member={member} onDone={load} />
+      <WaiveSheet open={sheet === 'waive'} onOpenChange={closeSheet} member={member} balance={balance} onDone={load} />
+      <RefundSheet open={sheet === 'refund'} onOpenChange={closeSheet} member={member} balance={balance} onDone={load} />
+      <PauseSheet open={sheet === 'pause'} onOpenChange={closeSheet} plan={plan} onDone={load} />
       <EditPaymentSheet payment={editingPayment} onOpenChange={(o) => !o && setEditingPayment(null)} onDone={load} />
       <EditPlanSheet membership={editingPlan} onOpenChange={(o) => !o && setEditingPlan(null)} onDone={load} />
       <EditVisitSheet visit={editingVisit} onOpenChange={(o) => !o && setEditingVisit(null)} onDone={load} />
+      <ReceiptSheet receipt={receipt} onOpenChange={(o) => !o && setReceipt(null)} member={member} gymName={user?.gymName} />
 
       <ActionSheet open={sheet === 'more'} onOpenChange={closeSheet} title={member.fullName}>
         <div className="space-y-2">
+          <MenuRow icon={Plus} label="Add a charge" hint="PT, locker, products, old dues" onClick={() => setSheet('charge')} />
+          {owes && <MenuRow icon={BadgePercent} label="Forgive dues" hint="Discount or round-off" onClick={() => setSheet('waive')} />}
+          <MenuRow icon={Undo2} label="Give money back" hint="Refund advance or unused fees" onClick={() => setSheet('refund')} />
+          {plan && (status.key === 'active' || status.key === 'due' || status.key === 'paused') && (
+            <MenuRow
+              icon={PauseCircle}
+              label={isPaused(plan) || (plan.pausedUntil && new Date(plan.pausedUntil) > new Date()) ? 'Plan is paused' : 'Pause plan'}
+              hint="Travel or injury — end date moves out"
+              onClick={() => setSheet('pause')}
+            />
+          )}
           <MenuRow icon={Pencil} label="Edit details" onClick={() => setSheet('edit')} />
           <MenuRow icon={Trash2} label="Delete member" danger onClick={deleteMember} />
         </div>
@@ -296,20 +318,117 @@ const ActionLink = ({ href, icon: Icon, label, external }) =>
     </Button>
   );
 
-const MenuRow = ({ icon: Icon, label, onClick, danger }) => (
+const MenuRow = ({ icon: Icon, label, hint, onClick, danger }) => (
   <button
     onClick={onClick}
     className={cn(
-      'w-full flex items-center gap-4 p-4 rounded-2xl text-left font-semibold transition-colors',
+      'w-full flex items-center gap-4 p-4 rounded-2xl text-left transition-colors',
       danger ? 'text-destructive active:bg-destructive/10' : 'bg-secondary active:bg-accent'
     )}
   >
-    <Icon size={20} />
-    {label}
+    <Icon size={20} className="shrink-0" />
+    <span>
+      <span className="block font-semibold">{label}</span>
+      {hint && <span className="block text-sm text-muted-foreground">{hint}</span>}
+    </span>
   </button>
 );
 
 const EmptyRow = ({ text }) => <div className="surface px-4 py-6 text-center text-muted-foreground">{text}</div>;
+
+// Plans, charges, payments, refunds and waivers in one list, newest first.
+const AccountHistory = ({ member, onPayment, onPlan, onCharge }) => {
+  const [showAll, setShowAll] = useState(false);
+  const since = member.ledgerStartAt ? new Date(member.ledgerStartAt) : null;
+
+  const items = [
+    ...(member.memberships || []).map((m) => ({ type: 'plan', date: new Date(m.createdAt), record: m })),
+    ...(member.charges || []).map((c) => ({ type: 'charge', date: new Date(c.date), record: c })),
+    ...(member.payments || []).map((p) => ({ type: 'payment', date: new Date(p.paymentDate), record: p }))
+  ].sort((a, b) => b.date - a.date);
+
+  const visible = showAll ? items : items.slice(0, 8);
+
+  return (
+    <section>
+      <h2 className="section-title mb-3">Money &amp; plans</h2>
+      {items.length === 0 ? (
+        <EmptyRow text="Nothing yet" />
+      ) : (
+        <div className="surface divide-y divide-border/70 overflow-hidden">
+          {visible.map(({ type, date, record }) => {
+            const old = since && new Date(record.createdAt) < since;
+            if (type === 'payment') {
+              const refund = record.kind === 'refund';
+              return (
+                <Row
+                  key={`p-${record.id}`}
+                  onClick={() => onPayment(record)}
+                  icon={refund ? ArrowUpRight : ArrowDownLeft}
+                  iconClass={refund ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success'}
+                  title={refund ? 'Refunded' : 'Paid'}
+                  sub={`${format(date, 'd MMM yyyy')} · ${formatPaymentMethod(record.paymentMethod)}${record.remarks ? ` · ${record.remarks}` : ''}`}
+                  amount={`${refund ? '−' : '+'}${formatINR(record.amount)}`}
+                  amountClass={refund ? 'text-destructive' : 'text-success'}
+                  old={old}
+                />
+              );
+            }
+            if (type === 'plan') {
+              return (
+                <Row
+                  key={`m-${record.id}`}
+                  onClick={() => onPlan(record)}
+                  icon={Receipt}
+                  iconClass="bg-muted text-muted-foreground"
+                  title={`${record.planName} plan${record.status === 'cancelled' ? ' (cancelled)' : ''}`}
+                  sub={`${format(new Date(record.startDate), 'd MMM')} – ${format(new Date(record.endDate), 'd MMM yyyy')}`}
+                  amount={formatINR(record.planAmount)}
+                  old={old}
+                />
+              );
+            }
+            const waiver = record.kind === 'waiver';
+            return (
+              <Row
+                key={`c-${record.id}`}
+                onClick={() => onCharge(record)}
+                icon={waiver ? BadgePercent : HandCoins}
+                iconClass={waiver ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}
+                title={chargeLabel(record.kind)}
+                sub={`${format(date, 'd MMM yyyy')}${record.description ? ` · ${record.description}` : ''}`}
+                amount={waiver ? `−${formatINR(Math.abs(record.amount))}` : formatINR(record.amount)}
+                amountClass={waiver ? 'text-success' : undefined}
+                old={old}
+              />
+            );
+          })}
+          {items.length > 8 && (
+            <button onClick={() => setShowAll((v) => !v)} className="w-full py-3 text-sm font-semibold text-primary active:bg-accent">
+              {showAll ? 'Show less' : `Show all ${items.length}`}
+            </button>
+          )}
+        </div>
+      )}
+      {since && items.some(({ record }) => new Date(record.createdAt) < since) && (
+        <p className="text-sm text-muted-foreground mt-2 px-1">Faded entries are from before {format(since, 'd MMM yyyy')} and don’t count towards the balance.</p>
+      )}
+    </section>
+  );
+};
+
+const Row = ({ onClick, icon: Icon, iconClass, title, sub, amount, amountClass, old }) => (
+  <button onClick={onClick} className={cn('w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-accent transition-colors', old && 'opacity-50')}>
+    <span className={cn('w-10 h-10 rounded-full flex items-center justify-center shrink-0', iconClass)}>
+      <Icon size={18} />
+    </span>
+    <span className="flex-1 min-w-0">
+      <span className="block font-semibold truncate">{title}</span>
+      <span className="block text-sm text-muted-foreground truncate">{sub}</span>
+    </span>
+    <span className={cn('font-bold tabular-nums shrink-0', amountClass)}>{amount}</span>
+  </button>
+);
 
 // Recent visits, the all-time total, and an optional "between these dates" count.
 const VisitsSection = ({ memberId, member, totalVisits, onEdit }) => {
@@ -348,10 +467,7 @@ const VisitsSection = ({ memberId, member, totalVisits, onEdit }) => {
         </p>
       </div>
 
-      <button
-        onClick={() => setShowRange((v) => !v)}
-        className="flex items-center gap-1.5 text-sm font-semibold text-primary mb-3"
-      >
+      <button onClick={() => setShowRange((v) => !v)} className="flex items-center gap-1.5 text-sm font-semibold text-primary mb-3">
         <ChevronDown size={16} className={cn('transition-transform', showRange && 'rotate-180')} />
         Count visits between dates
       </button>
@@ -419,7 +535,7 @@ const MemberSkeleton = () => (
         <Skeleton className="h-4 w-36" />
       </div>
     </div>
-    <Skeleton className="h-36 rounded-3xl" />
+    <Skeleton className="h-44 rounded-3xl" />
     <Skeleton className="h-14 rounded-2xl" />
     <Skeleton className="h-40 rounded-3xl" />
   </div>
