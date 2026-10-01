@@ -1,10 +1,22 @@
 import prisma from '../config/db.js';
+import { getBalance, parsePayments } from '../services/ledger.js';
 
 const ownerScope = (req) => (req.isSuperAdmin ? {} : { gymOwnerId: req.gymOwnerId });
 
 export const createPayment = async (req, res) => {
   try {
     const { memberId, amount, paymentMethod, remarks, paymentDate } = req.body;
+
+    // One payment, or several at once (`payments: [{amount, method}]`, e.g. part cash, part UPI).
+    let rows;
+    try {
+      rows = parsePayments(req.body.payments ? req.body : { amountPaid: amount, paymentMethod });
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
+    if (rows.length === 0) {
+      return res.status(400).json({ error: 'Enter an amount more than zero' });
+    }
 
     // Verify member exists (and belongs to this gym owner, unless super admin)
     const member = await prisma.member.findFirst({
@@ -18,19 +30,16 @@ export const createPayment = async (req, res) => {
       return res.status(404).json({ error: 'Member not found' });
     }
 
-    const payment = await prisma.payment.create({
-      data: {
-        amount: parseFloat(amount),
-        paymentMethod,
-        remarks,
-        paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
-        memberId
-      }
-    });
+    const when = paymentDate ? new Date(paymentDate) : new Date();
+    const payments = await prisma.$transaction(
+      rows.map((r) => prisma.payment.create({ data: { ...r, remarks, paymentDate: when, memberId } }))
+    );
 
     res.status(201).json({
       message: 'Payment recorded successfully',
-      payment
+      payment: payments[0],
+      payments,
+      account: await getBalance(memberId)
     });
   } catch (error) {
     console.error('Create payment error:', error);
@@ -129,8 +138,8 @@ export const getAllPayments = async (req, res) => {
       orderBy: { paymentDate: 'desc' }
     });
 
-    // Calculate total
-    const total = payments.reduce((sum, payment) => sum + parseFloat(payment.amount), 0);
+    // Money in minus money given back
+    const total = payments.reduce((sum, p) => sum + (p.kind === 'refund' ? -1 : 1) * parseFloat(p.amount), 0);
 
     res.json({ payments, total });
   } catch (error) {

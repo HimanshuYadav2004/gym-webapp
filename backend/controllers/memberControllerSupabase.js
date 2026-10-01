@@ -1,5 +1,7 @@
 import prisma from '../config/db.js';
 import { uploadToSupabase, deleteFromSupabase } from '../middleware/uploadSupabase.js';
+import { getBalances, getBalance } from '../services/ledger.js';
+import { getGymSettings } from '../config/gymSettings.js';
 
 // A super admin has no gym of their own — every gym-scoped lookup below
 // either targets an explicit gymOwnerId (super admin only, e.g. creating a
@@ -85,10 +87,12 @@ export const getAllMembers = async (req, res) => {
       })
     };
 
-    const members = await prisma.member.findMany({
+    const [members, balances] = await Promise.all([
+      prisma.member.findMany({
       where,
       include: {
         memberships: {
+          where: { status: { not: 'cancelled' } },
           orderBy: { createdAt: 'desc' },
           take: 1
         },
@@ -101,9 +105,13 @@ export const getAllMembers = async (req, res) => {
         }
       },
       orderBy: { createdAt: 'desc' }
-    });
+      }),
+      getBalances({ gymOwnerId: req.gymOwnerId })
+    ]);
 
-    res.json({ members });
+    res.json({
+      members: members.map((m) => ({ ...m, balance: balances.get(m.id)?.balance ?? 0 }))
+    });
   } catch (error) {
     console.error('Get members error:', error);
     res.status(500).json({ error: 'Failed to fetch members' });
@@ -126,6 +134,9 @@ export const getMemberById = async (req, res) => {
         payments: {
           orderBy: { paymentDate: 'desc' }
         },
+        charges: {
+          orderBy: { createdAt: 'desc' }
+        },
         attendance: {
           orderBy: { checkInTime: 'desc' },
           take: 10
@@ -137,7 +148,8 @@ export const getMemberById = async (req, res) => {
       return res.status(404).json({ error: 'Member not found' });
     }
 
-    res.json({ member });
+    const [account, settings] = await Promise.all([getBalance(member.id), getGymSettings(member.gymOwnerId)]);
+    res.json({ member, account, settings });
   } catch (error) {
     console.error('Get member error:', error);
     res.status(500).json({ error: 'Failed to fetch member' });

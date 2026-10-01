@@ -1,7 +1,6 @@
 import prisma from '../config/db.js';
 import { uploadToSupabase, deleteFromSupabase } from '../middleware/uploadSupabase.js';
-
-const PAYMENT_METHODS = ['cash', 'upi', 'card', 'online'];
+import { getBalance, parsePayments } from '../services/ledger.js';
 
 const clean = (v) => (typeof v === 'string' ? v.trim() : v) || null;
 
@@ -21,8 +20,7 @@ export const onboardMember = async (req, res) => {
     planDuration,
     planAmount,
     startDate,
-    amountPaid,
-    paymentMethod,
+    admissionFee,
     gymOwnerId
   } = req.body;
 
@@ -40,12 +38,18 @@ export const onboardMember = async (req, res) => {
     return res.status(400).json({ error: 'Plan length and price are required' });
   }
 
-  const paid = parseFloat(amountPaid) || 0;
-  if (paid < 0) {
-    return res.status(400).json({ error: 'Amount paid cannot be negative' });
+  const fee = Math.round(Number(admissionFee) * 100) / 100 || 0;
+  if (fee < 0) {
+    return res.status(400).json({ error: 'Admission fee cannot be negative' });
   }
-  if (paid > 0 && !PAYMENT_METHODS.includes(paymentMethod)) {
-    return res.status(400).json({ error: 'Choose how they paid' });
+
+  // One or more payments (e.g. part cash, part UPI). Anything paid beyond
+  // plan + fee simply becomes advance credit on the member's balance.
+  let payments;
+  try {
+    payments = parsePayments(req.body);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
   }
 
   let photoUrl = null;
@@ -104,20 +108,19 @@ export const onboardMember = async (req, res) => {
             }
           }
         }),
-        ...(paid > 0 && {
+        ...(fee > 0 && {
+          charges: { create: { kind: 'admission', amount: fee, description: 'Admission fee' } }
+        }),
+        ...(payments.length > 0 && {
           payments: {
-            create: {
-              amount: paid,
-              paymentMethod,
-              remarks: hasPlan ? `Joining — ${clean(planName)}` : 'Joining'
-            }
+            create: payments.map((p) => ({ ...p, remarks: hasPlan ? `Joining — ${clean(planName)}` : 'Joining' }))
           }
         })
       },
       include: { memberships: true, payments: true }
     });
 
-    res.status(201).json({ message: 'Member added', member });
+    res.status(201).json({ message: 'Member added', member, account: await getBalance(member.id) });
   } catch (error) {
     console.error('Onboard member error:', error);
     if (photoUrl) {

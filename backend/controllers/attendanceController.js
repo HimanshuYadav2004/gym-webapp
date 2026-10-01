@@ -283,7 +283,14 @@ export const getTodayAttendance = async (req, res) => {
             id: true,
             fullName: true,
             membershipId: true,
-            photoUrl: true
+            photoUrl: true,
+            // Latest plan, so the owner sees who trained on an ended plan.
+            memberships: {
+              where: { status: { not: 'cancelled' } },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: { endDate: true }
+            }
           }
         }
       },

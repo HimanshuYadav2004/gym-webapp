@@ -88,7 +88,8 @@ export const confirmCheckIn = async (req, res) => {
     }
 
     const member = await prisma.member.findFirst({
-      where: { id: memberId, gymOwnerId, isActive: true }
+      where: { id: memberId, gymOwnerId, isActive: true },
+      include: { memberships: { where: { status: { not: 'cancelled' } }, orderBy: { createdAt: 'desc' }, take: 1 } }
     });
 
     if (!member) {
@@ -116,6 +117,13 @@ export const confirmCheckIn = async (req, res) => {
       }
     }
 
+    // Gym policy: an ended plan doesn't block check-in, but the member is told.
+    const plan = member.memberships[0];
+    const planEnded = !plan || new Date(plan.endDate) < new Date();
+    const planNotice = planEnded
+      ? { planEnded: true, planEndDate: plan?.endDate ?? null }
+      : { planEnded: false, planEndDate: plan.endDate };
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -129,7 +137,8 @@ export const confirmCheckIn = async (req, res) => {
         stillIn: !existing.checkOutTime,
         checkInTime: existing.checkInTime,
         checkOutTime: existing.checkOutTime,
-        member: { fullName: member.fullName, photoUrl: member.photoUrl }
+        member: { fullName: member.fullName, photoUrl: member.photoUrl },
+        ...planNotice
       });
     }
 
@@ -140,7 +149,8 @@ export const confirmCheckIn = async (req, res) => {
       alreadyCheckedIn: false,
       checkInTime: attendance.checkInTime,
       visitCount,
-      member: { fullName: member.fullName, photoUrl: member.photoUrl }
+      member: { fullName: member.fullName, photoUrl: member.photoUrl },
+      ...planNotice
     });
   } catch (error) {
     console.error('Confirm check-in error:', error);

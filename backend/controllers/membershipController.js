@@ -1,4 +1,6 @@
 import prisma from '../config/db.js';
+import { getGymSettings } from '../config/gymSettings.js';
+import { getBalance, parsePayments, smartStartDate } from '../services/ledger.js';
 
 const ownerScope = (req) => (req.isSuperAdmin ? {} : { gymOwnerId: req.gymOwnerId });
 
@@ -135,95 +137,144 @@ export const getUsualPlans = async (req, res) => {
   }
 };
 
-const PAYMENT_METHODS = ['cash', 'upi', 'card', 'online'];
-
-// Renew + collect in one step. Unlike renewMembership (which always starts
-// today), the new plan starts the day after the current one ends if that's
-// still in the future, so renewing early never costs the member days. The
-// payment, if any, is saved in the same transaction.
+// Renew + collect in one step, in one transaction:
+//  - start date: owner's pick, else the smart default (see smartStartDate)
+//  - the previous plan is marked superseded so it drops off "fees due"
+//  - optional re-joining fee, and any number of payments (split cash + UPI)
+// Old dues or advance credit carry over automatically through the balance.
 export const renewAndCollect = async (req, res) => {
   try {
-    const { memberId, planName, planDuration, planAmount, startDate, amountPaid, paymentMethod } = req.body;
+    const { memberId, planName, planDuration, planAmount, startDate, rejoinFee } = req.body;
 
     const duration = parseInt(planDuration, 10);
     const price = parseFloat(planAmount);
-    const paid = parseFloat(amountPaid) || 0;
+    const fee = Math.round(Number(rejoinFee) * 100) / 100 || 0;
 
     if (!planName || !String(planName).trim() || !(duration > 0) || !(price >= 0)) {
       return res.status(400).json({ error: 'Plan name, length and price are required' });
     }
-    if (paid < 0) {
-      return res.status(400).json({ error: 'Amount paid cannot be negative' });
+    if (fee < 0) {
+      return res.status(400).json({ error: 'Fee cannot be negative' });
     }
-    if (paid > 0 && !PAYMENT_METHODS.includes(paymentMethod)) {
-      return res.status(400).json({ error: 'Choose how they paid' });
+
+    let payments;
+    try {
+      payments = parsePayments(req.body);
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
     }
 
     const member = await prisma.member.findFirst({
       where: { id: memberId, ...ownerScope(req) },
-      include: { memberships: { orderBy: { createdAt: 'desc' }, take: 1 } }
+      include: { memberships: { where: { status: { not: 'cancelled' } }, orderBy: { createdAt: 'desc' }, take: 1 } }
     });
 
     if (!member) {
       return res.status(404).json({ error: 'Member not found' });
     }
 
+    const settings = await getGymSettings(member.gymOwnerId);
     const current = member.memberships[0];
-    let start;
-    if (startDate) {
-      start = new Date(startDate);
-    } else {
-      start = new Date();
-      start.setHours(0, 0, 0, 0);
-      if (current && new Date(current.endDate) > start) {
-        start = new Date(current.endDate);
-      }
-    }
+    const start = startDate ? new Date(startDate) : smartStartDate(current, settings);
     const end = new Date(start);
     end.setDate(end.getDate() + duration);
 
     const ops = [];
     if (current && current.status === 'active') {
-      // Superseded — keeps it out of the "fees due" queries, same as renewMembership.
       ops.push(prisma.membership.update({ where: { id: current.id }, data: { status: 'expired' } }));
     }
     const createIndex = ops.length;
     ops.push(
       prisma.membership.create({
-        data: {
-          planName: String(planName).trim(),
-          planDuration: duration,
-          planAmount: price,
-          startDate: start,
-          endDate: end,
-          memberId
-        }
+        data: { planName: String(planName).trim(), planDuration: duration, planAmount: price, startDate: start, endDate: end, memberId }
       })
     );
-    if (paid > 0) {
-      ops.push(
-        prisma.payment.create({
-          data: {
-            amount: paid,
-            paymentMethod,
-            remarks: `Renewal — ${String(planName).trim()}`,
-            memberId
-          }
-        })
-      );
+    if (fee > 0) {
+      ops.push(prisma.charge.create({ data: { memberId, kind: 'admission', amount: fee, description: 'Re-joining fee' } }));
     }
-
-    // Reactivating someone who renews is what the owner means 99% of the time.
+    for (const p of payments) {
+      ops.push(prisma.payment.create({ data: { ...p, memberId, remarks: `Renewal — ${String(planName).trim()}` } }));
+    }
+    // Someone renewing is back — reactivate them if they'd been marked inactive.
     if (!member.isActive) {
       ops.push(prisma.member.update({ where: { id: memberId }, data: { isActive: true } }));
     }
 
     const results = await prisma.$transaction(ops);
-    const membership = results[createIndex];
-
-    res.status(201).json({ message: 'Membership renewed', membership });
+    res.status(201).json({ message: 'Membership renewed', membership: results[createIndex], account: await getBalance(memberId) });
   } catch (error) {
     console.error('Renew and collect error:', error);
     res.status(500).json({ error: 'Failed to renew membership' });
+  }
+};
+
+// Pause a plan for N days (travel, injury): the end date moves out by N.
+export const pauseMembership = async (req, res) => {
+  try {
+    const days = parseInt(req.body.days, 10);
+    const membership = await prisma.membership.findFirst({
+      where: { id: req.params.id, member: { ...ownerScope(req) } },
+      include: { member: { select: { gymOwnerId: true } } }
+    });
+    if (!membership) {
+      return res.status(404).json({ error: 'Plan not found' });
+    }
+    if (!(days > 0)) {
+      return res.status(400).json({ error: 'Enter how many days to pause' });
+    }
+
+    const settings = await getGymSettings(membership.member.gymOwnerId);
+    if (membership.pausedDays + days > settings.freezeMaxDays) {
+      const left = Math.max(settings.freezeMaxDays - membership.pausedDays, 0);
+      return res.status(400).json({ error: left ? `This plan can be paused for ${left} more day${left === 1 ? '' : 's'}` : 'This plan has used all its pause days' });
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (new Date(membership.endDate) < today) {
+      return res.status(400).json({ error: 'This plan has already ended — renew it instead' });
+    }
+    const from = req.body.from ? new Date(req.body.from) : today;
+    const until = new Date(from);
+    until.setDate(until.getDate() + days);
+    const endDate = new Date(membership.endDate);
+    endDate.setDate(endDate.getDate() + days);
+
+    const updated = await prisma.membership.update({
+      where: { id: membership.id },
+      data: { pausedFrom: from, pausedUntil: until, pausedDays: membership.pausedDays + days, endDate }
+    });
+    res.json({ message: 'Plan paused', membership: updated });
+  } catch (error) {
+    console.error('Pause membership error:', error);
+    res.status(500).json({ error: 'Failed to pause the plan' });
+  }
+};
+
+// End a pause early: give back the unused pause days.
+export const resumeMembership = async (req, res) => {
+  try {
+    const membership = await prisma.membership.findFirst({ where: { id: req.params.id, member: { ...ownerScope(req) } } });
+    if (!membership) {
+      return res.status(404).json({ error: 'Plan not found' });
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (!membership.pausedUntil || new Date(membership.pausedUntil) <= today) {
+      return res.status(400).json({ error: 'This plan is not paused' });
+    }
+    const pausedStart = new Date(Math.max(new Date(membership.pausedFrom).getTime(), today.getTime()));
+    const unused = Math.round((new Date(membership.pausedUntil) - pausedStart) / (24 * 60 * 60 * 1000));
+    const endDate = new Date(membership.endDate);
+    endDate.setDate(endDate.getDate() - unused);
+
+    const updated = await prisma.membership.update({
+      where: { id: membership.id },
+      data: { pausedUntil: today, pausedDays: Math.max(membership.pausedDays - unused, 0), endDate }
+    });
+    res.json({ message: 'Plan resumed', membership: updated });
+  } catch (error) {
+    console.error('Resume membership error:', error);
+    res.status(500).json({ error: 'Failed to resume the plan' });
   }
 };

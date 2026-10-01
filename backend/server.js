@@ -15,6 +15,7 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import checkinRoutes from './routes/checkinRoutes.js';
 import licenseRoutes from './routes/licenseRoutes.js';
 import superAdminRoutes from './routes/superAdminRoutes.js';
+import accountRoutes from './routes/accountRoutes.js';
 import { startAutoCheckoutJob } from './jobs/autoCheckout.js';
 
 const app = express();
@@ -60,6 +61,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/checkin', checkinRoutes);
 app.use('/api/license', licenseRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+app.use('/api', accountRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
