@@ -13,8 +13,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: USE_SUPABASE_STORAGE
-        value: true
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_KEY

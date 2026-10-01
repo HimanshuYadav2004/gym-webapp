@@ -38,34 +38,6 @@ export const createPayment = async (req, res) => {
   }
 };
 
-export const getPaymentHistory = async (req, res) => {
-  try {
-    const { memberId } = req.params;
-
-    // Verify member belongs to this gym owner
-    const member = await prisma.member.findFirst({
-      where: {
-        id: memberId,
-        gymOwnerId: req.gymOwnerId
-      }
-    });
-
-    if (!member) {
-      return res.status(404).json({ error: 'Member not found' });
-    }
-
-    const payments = await prisma.payment.findMany({
-      where: { memberId },
-      orderBy: { paymentDate: 'desc' }
-    });
-
-    res.json({ payments });
-  } catch (error) {
-    console.error('Get payment history error:', error);
-    res.status(500).json({ error: 'Failed to fetch payment history' });
-  }
-};
-
 export const updatePayment = async (req, res) => {
   try {
     const { id } = req.params;

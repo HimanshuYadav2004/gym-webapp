@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import prisma from '../config/db.js';
+import { getCachedLicense, setCachedLicense } from '../config/licenseCache.js';
 
 export const authMiddleware = async (req, res, next) => {
   try {
@@ -16,13 +17,17 @@ export const authMiddleware = async (req, res, next) => {
 
     // Super admins aren't subject to license gating
     if (!req.isSuperAdmin) {
-      const owner = await prisma.gymOwner.findUnique({
-        where: { id: req.gymOwnerId },
-        select: { licenseStatus: true, licenseExpiresAt: true }
-      });
-
+      let owner = getCachedLicense(req.gymOwnerId);
       if (!owner) {
-        return res.status(401).json({ error: 'Invalid or expired token' });
+        owner = await prisma.gymOwner.findUnique({
+          where: { id: req.gymOwnerId },
+          select: { licenseStatus: true, licenseExpiresAt: true }
+        });
+
+        if (!owner) {
+          return res.status(401).json({ error: 'Invalid or expired token' });
+        }
+        setCachedLicense(req.gymOwnerId, owner);
       }
 
       if (owner.licenseStatus === 'pending') {

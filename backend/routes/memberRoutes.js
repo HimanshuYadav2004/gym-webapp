@@ -6,9 +6,10 @@ import {
   getMemberById,
   updateMember,
   deleteMember
-} from '../controllers/memberController.js';
+} from '../controllers/memberControllerSupabase.js';
 import { authMiddleware } from '../middleware/auth.js';
-import { upload } from '../middleware/upload.js';
+import { uploadMemory } from '../middleware/uploadSupabase.js';
+import { onboardMember } from '../controllers/onboardController.js';
 
 const router = express.Router();
 
@@ -19,10 +20,11 @@ const memberValidation = [
   body('email').optional().isEmail().normalizeEmail()
 ];
 
-router.post('/', authMiddleware, upload.single('photo'), memberValidation, createMember);
+router.post('/', authMiddleware, uploadMemory.single('photo'), memberValidation, createMember);
+router.post('/onboard', authMiddleware, uploadMemory.single('photo'), onboardMember);
 router.get('/', authMiddleware, getAllMembers);
 router.get('/:id', authMiddleware, getMemberById);
-router.put('/:id', authMiddleware, upload.single('photo'), updateMember);
+router.put('/:id', authMiddleware, uploadMemory.single('photo'), updateMember);
 router.delete('/:id', authMiddleware, deleteMember);
 
 export default router;

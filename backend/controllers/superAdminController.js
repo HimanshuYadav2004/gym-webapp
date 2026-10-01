@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { forgetLicense } from '../config/licenseCache.js';
 
 export const getPlatformStats = async (req, res) => {
   try {
@@ -177,6 +178,7 @@ export const updateGymLicense = async (req, res) => {
         licenseExpiresAt: true
       }
     });
+    forgetLicense(id);
 
     await prisma.auditLog.create({
       data: {

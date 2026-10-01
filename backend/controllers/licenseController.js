@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import prisma from '../config/db.js';
+import { forgetLicense } from '../config/licenseCache.js';
 import getRazorpay from '../config/razorpay.js';
 
 export const getMyLicense = async (req, res) => {
@@ -53,6 +54,7 @@ const markPaymentPaidAndExtend = async (payment, razorpayPaymentId) => {
       where: { id: payment.gymOwnerId },
       data: { licenseStatus: 'active', licenseExpiresAt: newExpiry }
     });
+    forgetLicense(payment.gymOwnerId);
   }
 
   return prisma.gymOwner.findUnique({
