@@ -1,34 +1,32 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
-import { Lock, ArrowRight, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthTitle, PasswordInput } from '../components/AuthLayout';
+import { Field } from '../components/form';
+import { Button } from '@/components/ui/button';
 
 const ResetPassword = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token');
-
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const mismatch = confirm.length > 0 && password !== confirm;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (password !== confirmPassword) {
-      toast.error("Passwords don't match");
-      return;
-    }
-
+    if (password !== confirm) return;
     setLoading(true);
     try {
       await axios.post('/api/auth/reset-password', { token, newPassword: password });
-      toast.success('Password reset — please log in');
+      toast.success('Password changed — please sign in');
       navigate('/login');
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to reset password');
+      toast.error(error.response?.data?.error || 'Could not change the password');
     } finally {
       setLoading(false);
     }
@@ -37,15 +35,15 @@ const ResetPassword = () => {
   if (!token) {
     return (
       <AuthLayout>
-        <div className="text-center py-4">
-          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-400 mx-auto mb-5">
-            <ShieldAlert size={26} />
+        <div className="text-center">
+          <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-5">
+            <ShieldAlert size={30} />
           </div>
-          <h1 className="font-display text-2xl uppercase text-white tracking-wide">Invalid Link</h1>
-          <p className="text-ink-400 mt-3 text-sm">This reset link is missing or malformed.</p>
-          <Link to="/forgot-password" className="btn-primary w-full mt-6">
-            Request a New Link
-          </Link>
+          <h1 className="text-2xl font-bold tracking-tight">This link doesn’t work</h1>
+          <p className="text-muted-foreground mt-2">It may be incomplete or too old.</p>
+          <Button asChild size="lg" className="w-full mt-8">
+            <Link to="/forgot-password">Get a new link</Link>
+          </Button>
         </div>
       </AuthLayout>
     );
@@ -53,47 +51,17 @@ const ResetPassword = () => {
 
   return (
     <AuthLayout>
-      <h1 className="font-display text-3xl uppercase text-white tracking-wide">Reset Password</h1>
-      <p className="text-ink-400 mt-1.5 mb-8">Choose a new password for your account</p>
-
+      <AuthTitle title="Set a new password" subtitle="Choose a password you’ll remember." />
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label className="label">New Password</label>
-          <div className="relative">
-            <Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
-            <input
-              type="password"
-              className="input pl-10"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
-              autoFocus
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="label">Confirm Password</label>
-          <div className="relative">
-            <Lock size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
-            <input
-              type="password"
-              className="input pl-10"
-              placeholder="••••••••"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={6}
-              required
-            />
-          </div>
-        </div>
-
-        <button type="submit" disabled={loading} className="w-full btn-primary py-3">
-          {loading ? 'Resetting...' : 'Reset Password'}
-          {!loading && <ArrowRight size={17} />}
-        </button>
+        <Field label="New password" htmlFor="password" hint="At least 6 characters">
+          <PasswordInput id="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={6} autoFocus />
+        </Field>
+        <Field label="Type it again" htmlFor="confirm" error={mismatch ? 'The two passwords don’t match' : null}>
+          <PasswordInput id="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" minLength={6} />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={loading || password.length < 6 || password !== confirm}>
+          {loading ? 'Saving…' : 'Save new password'}
+        </Button>
       </form>
     </AuthLayout>
   );

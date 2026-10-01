@@ -60,7 +60,7 @@ const AdminGyms = () => {
 
       <div className="card !p-4">
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" size={18} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
           <input
             type="text"
             placeholder="Search by gym, owner, or email..."
@@ -75,7 +75,7 @@ const AdminGyms = () => {
         <div className="card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-white/5 border-b border-white/10">
+              <thead className="bg-muted border-b border-border">
                 <tr>
                   <th className="table-head">Gym</th>
                   <th className="table-head">Owner</th>
@@ -86,21 +86,21 @@ const AdminGyms = () => {
                   <th className="table-head"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-border">
                 {filtered.map((g) => (
-                  <tr key={g.id} className="hover:bg-white/5 transition-colors">
+                  <tr key={g.id} className="hover:bg-accent transition-colors">
                     <td className="px-5 py-3.5">
-                      <div className="text-sm font-medium text-white">{g.gymName}</div>
-                      <div className="text-xs text-ink-500">{g.gymAddress || '—'}</div>
+                      <div className="text-sm font-medium text-foreground">{g.gymName}</div>
+                      <div className="text-xs text-muted-foreground">{g.gymAddress || '—'}</div>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <div className="text-sm text-ink-300">{g.fullName}</div>
-                      <div className="text-xs text-ink-500">{g.email}</div>
+                      <div className="text-sm text-foreground/80">{g.fullName}</div>
+                      <div className="text-xs text-muted-foreground">{g.email}</div>
                     </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-white font-medium">
+                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-foreground font-medium">
                       {g._count.members}
                     </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-ink-300">
+                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-foreground/80">
                       {g.licensePlan}
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
@@ -108,11 +108,11 @@ const AdminGyms = () => {
                         {statusLabel(g.licenseStatus, g.licenseExpiresAt)}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-ink-400">
+                    <td className="px-5 py-3.5 whitespace-nowrap text-sm text-muted-foreground">
                       {g.licenseExpiresAt ? format(new Date(g.licenseExpiresAt), 'MMM dd, yyyy') : '—'}
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <Link to={`/admin/gyms/${g.id}`} className="btn-ghost text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 text-sm !py-1.5">
+                      <Link to={`/admin/gyms/${g.id}`} className="btn-ghost text-primary hover:text-primary/80 hover:bg-primary/10 text-sm !py-1.5">
                         View
                         <ChevronRight size={14} />
                       </Link>
@@ -125,11 +125,11 @@ const AdminGyms = () => {
         </div>
       ) : (
         <div className="card text-center py-16">
-          <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
-            <Building2 className="text-ink-500" size={26} />
+          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+            <Building2 className="text-muted-foreground" size={26} />
           </div>
-          <h3 className="text-lg font-semibold text-white mb-1">No Gyms Found</h3>
-          <p className="text-ink-400">Try adjusting your search.</p>
+          <h3 className="text-lg font-semibold text-foreground mb-1">No Gyms Found</h3>
+          <p className="text-muted-foreground">Try adjusting your search.</p>
         </div>
       )}
     </div>

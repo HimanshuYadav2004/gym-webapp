@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowRight, ArrowLeft, MailCheck } from 'lucide-react';
+import { MailCheck, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
-import AuthLayout from '../components/AuthLayout';
+import AuthLayout, { AuthTitle } from '../components/AuthLayout';
+import { Field } from '../components/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -14,10 +17,10 @@ const ForgotPassword = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      await axios.post('/api/auth/forgot-password', { email });
+      await axios.post('/api/auth/forgot-password', { email: email.trim() });
       setSent(true);
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Something went wrong');
+      toast.error(error.response?.data?.error || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -26,21 +29,22 @@ const ForgotPassword = () => {
   if (sent) {
     return (
       <AuthLayout>
-        <div className="text-center py-4">
-          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-400 mx-auto mb-5">
-            <MailCheck size={26} />
+        <div className="text-center">
+          <div className="w-16 h-16 rounded-2xl bg-success/10 text-success flex items-center justify-center mx-auto mb-5">
+            <MailCheck size={30} />
           </div>
-          <h1 className="font-display text-2xl uppercase text-white tracking-wide">Check Your Email</h1>
-          <p className="text-ink-400 mt-3 text-sm leading-relaxed">
-            If <span className="text-white">{email}</span> is registered, a reset link is on its way.
+          <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
+          <p className="text-muted-foreground mt-2">
+            If <span className="font-semibold text-foreground">{email}</span> is registered, a reset link is on its way.
           </p>
-          <p className="text-ink-500 mt-4 text-xs">
-            No email service is connected in this demo yet — the reset link is printed to the backend server console instead.
+          <p className="text-sm text-muted-foreground mt-4">
+            No email service is connected yet — the reset link is printed in the backend server log for now.
           </p>
-          <Link to="/login" className="btn-secondary w-full mt-6">
-            <ArrowLeft size={16} />
-            Back to Login
-          </Link>
+          <Button asChild size="lg" variant="secondary" className="w-full mt-8">
+            <Link to="/login">
+              <ArrowLeft /> Back to sign in
+            </Link>
+          </Button>
         </div>
       </AuthLayout>
     );
@@ -48,35 +52,28 @@ const ForgotPassword = () => {
 
   return (
     <AuthLayout>
-      <h1 className="font-display text-3xl uppercase text-white tracking-wide">Forgot Password</h1>
-      <p className="text-ink-400 mt-1.5 mb-8">Enter your email and we'll send you a reset link</p>
-
+      <AuthTitle title="Forgot password?" subtitle="Enter your email and we’ll send you a link to set a new one." />
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label className="label">Email Address</label>
-          <div className="relative">
-            <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
-            <input
-              type="email"
-              className="input pl-10"
-              placeholder="owner@ironparadise.in"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-        </div>
-
-        <button type="submit" disabled={loading} className="w-full btn-primary py-3">
-          {loading ? 'Sending...' : 'Send Reset Link'}
-          {!loading && <ArrowRight size={17} />}
-        </button>
+        <Field label="Email" htmlFor="email">
+          <Input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoFocus
+            required
+          />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          {loading ? 'Sending…' : 'Send reset link'}
+        </Button>
       </form>
-
-      <p className="mt-8 text-center text-sm text-ink-400">
-        <Link to="/login" className="text-primary-400 hover:text-primary-300 font-semibold">
-          Back to Login
+      <p className="mt-8 text-center">
+        <Link to="/login" className="font-semibold text-primary">
+          Back to sign in
         </Link>
       </p>
     </AuthLayout>

@@ -1,7 +1,9 @@
 import axios from 'axios';
 
-// Set base URL from environment variable
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Set base URL from environment variable. In dev with it unset, use relative
+// URLs so requests go through Vite's /api proxy — that also works when the
+// dev server is opened from a phone on the LAN, where "localhost" is the phone.
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'http://localhost:5000');
 
 axios.defaults.baseURL = API_URL;
 

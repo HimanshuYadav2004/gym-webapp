@@ -5,11 +5,11 @@ import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
 const actionMeta = {
-  'license.approve': { label: 'Approved gym', icon: CheckCircle2, className: 'text-emerald-400 bg-emerald-500/15' },
-  'license.reject': { label: 'Rejected gym', icon: XCircle, className: 'text-rose-400 bg-rose-500/15' },
-  'license.suspend': { label: 'Suspended licence', icon: PauseCircle, className: 'text-amber-400 bg-amber-500/15' },
-  'license.activate': { label: 'Activated licence', icon: PlayCircle, className: 'text-sky-400 bg-sky-500/15' },
-  'license.extend': { label: 'Extended licence', icon: CalendarPlus, className: 'text-primary-400 bg-primary-500/15' }
+  'license.approve': { label: 'Approved gym', icon: CheckCircle2, className: 'text-success bg-success/10' },
+  'license.reject': { label: 'Rejected gym', icon: XCircle, className: 'text-destructive bg-destructive/10' },
+  'license.suspend': { label: 'Suspended licence', icon: PauseCircle, className: 'text-warning bg-warning/10' },
+  'license.activate': { label: 'Activated licence', icon: PlayCircle, className: 'text-sky-600 bg-sky-500/10' },
+  'license.extend': { label: 'Extended licence', icon: CalendarPlus, className: 'text-primary bg-primary/10' }
 };
 
 const AdminAuditLog = () => {
@@ -41,26 +41,26 @@ const AdminAuditLog = () => {
 
       {logs.length > 0 ? (
         <div className="card !p-0 overflow-hidden">
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-border">
             {logs.map((log) => {
-              const meta = actionMeta[log.action] || { label: log.action, icon: ScrollText, className: 'text-ink-400 bg-white/5' };
+              const meta = actionMeta[log.action] || { label: log.action, icon: ScrollText, className: 'text-muted-foreground bg-muted' };
               const Icon = meta.icon;
               return (
-                <div key={log.id} className="flex items-start gap-4 p-5 hover:bg-white/5 transition-colors">
+                <div key={log.id} className="flex items-start gap-4 p-5 hover:bg-accent transition-colors">
                   <div className={`flex items-center justify-center w-10 h-10 rounded-full shrink-0 ${meta.className}`}>
                     <Icon size={18} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-                      <p className="font-medium text-white">
+                      <p className="font-medium text-foreground">
                         {meta.label}
-                        {log.targetGymName && <span className="text-ink-400 font-normal"> — {log.targetGymName}</span>}
+                        {log.targetGymName && <span className="text-muted-foreground font-normal"> — {log.targetGymName}</span>}
                       </p>
-                      <p className="text-xs text-ink-500 shrink-0">
+                      <p className="text-xs text-muted-foreground shrink-0">
                         {format(new Date(log.createdAt), 'MMM dd, yyyy · hh:mm a')}
                       </p>
                     </div>
-                    <p className="text-sm text-ink-400 mt-0.5">
+                    <p className="text-sm text-muted-foreground mt-0.5">
                       by {log.actorEmail}
                       {log.details && <span> · {log.details}</span>}
                     </p>
@@ -72,11 +72,11 @@ const AdminAuditLog = () => {
         </div>
       ) : (
         <div className="card text-center py-16">
-          <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
-            <ScrollText className="text-ink-500" size={26} />
+          <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+            <ScrollText className="text-muted-foreground" size={26} />
           </div>
-          <h3 className="text-lg font-semibold text-white mb-1">No Activity Yet</h3>
-          <p className="text-ink-400">Admin actions on gym accounts will show up here.</p>
+          <h3 className="text-lg font-semibold text-foreground mb-1">No Activity Yet</h3>
+          <p className="text-muted-foreground">Admin actions on gym accounts will show up here.</p>
         </div>
       )}
     </div>

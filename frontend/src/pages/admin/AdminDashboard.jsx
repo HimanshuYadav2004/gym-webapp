@@ -13,11 +13,11 @@ const POLL_INTERVAL = 7000;
 const countFormat = (n) => Math.round(n).toLocaleString('en-IN');
 
 const actionMeta = {
-  'license.extend': { label: 'Extended license', icon: ShieldPlus, chip: 'bg-emerald-500/15 text-emerald-400' },
-  'license.suspend': { label: 'Suspended access', icon: ShieldOff, chip: 'bg-rose-500/15 text-rose-400' },
-  'license.activate': { label: 'Reactivated', icon: ShieldCheck, chip: 'bg-sky-500/15 text-sky-400' },
-  'license.approve': { label: 'Approved gym', icon: UserCheck, chip: 'bg-emerald-500/15 text-emerald-400' },
-  'license.reject': { label: 'Rejected gym', icon: X, chip: 'bg-rose-500/15 text-rose-400' },
+  'license.extend': { label: 'Extended license', icon: ShieldPlus, chip: 'bg-success/10 text-success' },
+  'license.suspend': { label: 'Suspended access', icon: ShieldOff, chip: 'bg-destructive/10 text-destructive' },
+  'license.activate': { label: 'Reactivated', icon: ShieldCheck, chip: 'bg-sky-500/10 text-sky-600' },
+  'license.approve': { label: 'Approved gym', icon: UserCheck, chip: 'bg-success/10 text-success' },
+  'license.reject': { label: 'Rejected gym', icon: X, chip: 'bg-destructive/10 text-destructive' },
 };
 
 const AdminDashboard = () => {
@@ -89,40 +89,40 @@ const AdminDashboard = () => {
   const { stats, expiringGyms } = data;
 
   const cards = [
-    { title: 'Total Gyms', value: stats.totalGyms, icon: Building2, chip: 'bg-primary-500/15 text-primary-400', spot: 'rgb(239 68 68 / 0.18)' },
-    { title: 'Total Members', value: stats.totalMembers, icon: Users, chip: 'bg-sky-500/15 text-sky-400', spot: 'rgb(2 132 199 / 0.18)' },
-    { title: 'Revenue Collected', value: stats.totalRevenue, format: formatINR, icon: IndianRupee, chip: 'bg-emerald-500/15 text-emerald-400', spot: 'rgb(16 185 129 / 0.18)' },
-    { title: 'Active Licenses', value: stats.byStatus.active, icon: ShieldCheck, chip: 'bg-violet-500/15 text-violet-400', spot: 'rgb(124 58 237 / 0.18)' },
+    { title: 'Total Gyms', value: stats.totalGyms, icon: Building2, chip: 'bg-primary/10 text-primary', spot: 'rgb(239 68 68 / 0.18)' },
+    { title: 'Total Members', value: stats.totalMembers, icon: Users, chip: 'bg-sky-500/10 text-sky-600', spot: 'rgb(2 132 199 / 0.18)' },
+    { title: 'Revenue Collected', value: stats.totalRevenue, format: formatINR, icon: IndianRupee, chip: 'bg-success/10 text-success', spot: 'rgb(16 185 129 / 0.18)' },
+    { title: 'Active Licenses', value: stats.byStatus.active, icon: ShieldCheck, chip: 'bg-violet-500/10 text-violet-600', spot: 'rgb(124 58 237 / 0.18)' },
   ];
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl overflow-hidden bg-ink-900 border border-white/10 animate-fade-up">
+      <div className="rounded-2xl overflow-hidden bg-card border border-border animate-fade-up">
         <div className="hazard-stripe" />
         <div className="p-6 sm:p-8 md:p-10">
           <div className="flex items-center gap-2 mb-3">
             <span className="w-6 h-px bg-primary-500" />
-            <p className="text-xs font-semibold text-primary-400 uppercase tracking-[0.2em]">
+            <p className="text-xs font-semibold text-primary uppercase tracking-[0.2em]">
               Welcome, {user?.fullName?.split(' ')[0]}
             </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-white uppercase tracking-wide leading-[0.95]">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
             Platform Overview
           </h1>
-          <p className="text-ink-400 mt-3">Every gym running on GymFlow, in one place.</p>
+          <p className="text-muted-foreground mt-3">Every gym running on GymFlow, in one place.</p>
         </div>
       </div>
 
       {/* Pending Approvals — live */}
       {pendingGyms.length > 0 && (
-        <div className="card !border-amber-500/30 animate-fade-up">
+        <div className="card !border-warning/30 animate-fade-up">
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
-              <UserCheck size={18} className="text-amber-400" />
-              <h2 className="text-lg font-bold text-white">Pending Approvals</h2>
+              <UserCheck size={18} className="text-warning" />
+              <h2 className="text-lg font-bold text-foreground">Pending Approvals</h2>
               <span className="badge-warning">{pendingGyms.length}</span>
             </div>
-            <span className="flex items-center gap-1.5 text-xs text-ink-500">
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>
@@ -130,11 +130,11 @@ const AdminDashboard = () => {
 
           <div className="space-y-3">
             {pendingGyms.map((g) => (
-              <div key={g.id} className="p-4 rounded-xl bg-black/30 border border-white/10 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div key={g.id} className="p-4 rounded-xl bg-muted/50 border border-border flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-white">{g.gymName}</p>
-                  <p className="text-sm text-ink-400">{g.fullName}</p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-ink-500">
+                  <p className="font-medium text-foreground">{g.gymName}</p>
+                  <p className="text-sm text-muted-foreground">{g.fullName}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5"><Mail size={12} />{g.email}</span>
                     <span className="flex items-center gap-1.5"><Phone size={12} />{g.phoneNumber}</span>
                     <span>Applied {formatDistanceToNow(new Date(g.createdAt), { addSuffix: true })}</span>
@@ -175,10 +175,10 @@ const AdminDashboard = () => {
             <div className={`inline-flex items-center justify-center w-11 h-11 rounded-xl ${c.chip}`}>
               <c.icon size={20} strokeWidth={2.2} />
             </div>
-            <p className="font-display text-3xl text-white mt-4 tracking-wide">
+            <p className="text-3xl font-bold tabular-nums text-foreground mt-4">
               <CountUp value={c.value} format={c.format || countFormat} />
             </p>
-            <p className="text-xs font-semibold text-ink-400 uppercase tracking-wide mt-2">{c.title}</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-2">{c.title}</p>
           </SpotlightCard>
         ))}
       </div>
@@ -186,23 +186,23 @@ const AdminDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* License status breakdown */}
         <div className="card animate-fade-up" style={{ animationDelay: '260ms' }}>
-          <h2 className="text-lg font-bold text-white mb-5">License Status</h2>
+          <h2 className="text-lg font-bold text-foreground mb-5">License Status</h2>
           <div className="space-y-3">
             {[
               { label: 'Active', value: stats.byStatus.active, color: 'bg-emerald-500' },
               { label: 'Trial', value: stats.byStatus.trial, color: 'bg-sky-500' },
               { label: 'Pending', value: stats.byStatus.pending, color: 'bg-amber-500' },
               { label: 'Expired', value: stats.byStatus.expired, color: 'bg-rose-500' },
-              { label: 'Suspended', value: stats.byStatus.suspended, color: 'bg-ink-500' },
+              { label: 'Suspended', value: stats.byStatus.suspended, color: 'bg-muted-foreground' },
             ].map((s) => {
               const pct = stats.totalGyms > 0 ? Math.round((s.value / stats.totalGyms) * 100) : 0;
               return (
                 <div key={s.label}>
                   <div className="flex items-center justify-between text-sm mb-1.5">
-                    <span className="text-ink-300">{s.label}</span>
-                    <span className="text-white font-medium">{s.value}</span>
+                    <span className="text-foreground/80">{s.label}</span>
+                    <span className="text-foreground font-medium">{s.value}</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
                     <div className={`h-full rounded-full ${s.color}`} style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -214,8 +214,8 @@ const AdminDashboard = () => {
         {/* Expiring soon */}
         <div className="card animate-fade-up" style={{ animationDelay: '320ms' }}>
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-white">Expiring Soon</h2>
-            <Link to="/admin/gyms" className="btn-ghost text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 text-sm">
+            <h2 className="text-lg font-bold text-foreground">Expiring Soon</h2>
+            <Link to="/admin/gyms" className="btn-ghost text-primary hover:text-primary/80 hover:bg-primary/10 text-sm">
               All Gyms
               <ArrowRight size={14} />
             </Link>
@@ -229,15 +229,15 @@ const AdminDashboard = () => {
                   <Link
                     key={g.id}
                     to={`/admin/gyms/${g.id}`}
-                    className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors"
+                    className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-accent transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${isExpired ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400'}`}>
+                      <div className={`flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${isExpired ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'}`}>
                         <AlertTriangle size={15} />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-medium text-white truncate">{g.gymName}</p>
-                        <p className="text-sm text-ink-400 truncate">{g.fullName}</p>
+                        <p className="font-medium text-foreground truncate">{g.gymName}</p>
+                        <p className="text-sm text-muted-foreground truncate">{g.fullName}</p>
                       </div>
                     </div>
                     <span className={isExpired ? 'badge-danger shrink-0' : 'badge-warning shrink-0'}>
@@ -247,7 +247,7 @@ const AdminDashboard = () => {
                 );
               })
             ) : (
-              <p className="text-ink-400 text-center py-10 text-sm">No gyms expiring soon.</p>
+              <p className="text-muted-foreground text-center py-10 text-sm">No gyms expiring soon.</p>
             )}
           </div>
         </div>
@@ -256,37 +256,37 @@ const AdminDashboard = () => {
       {/* Recent Activity */}
       <div className="card animate-fade-up" style={{ animationDelay: '380ms' }}>
         <div className="flex items-center gap-2 mb-5">
-          <History size={18} className="text-ink-400" />
-          <h2 className="text-lg font-bold text-white">Recent Activity</h2>
+          <History size={18} className="text-muted-foreground" />
+          <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
         </div>
 
         <div className="space-y-1">
           {logs.length > 0 ? (
             logs.map((log) => {
-              const meta = actionMeta[log.action] || { label: log.action, icon: History, chip: 'bg-white/10 text-ink-300' };
+              const meta = actionMeta[log.action] || { label: log.action, icon: History, chip: 'bg-accent text-foreground/80' };
               return (
-                <div key={log.id} className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors">
+                <div key={log.id} className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-accent transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`flex items-center justify-center w-9 h-9 rounded-full shrink-0 ${meta.chip}`}>
                       <meta.icon size={15} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm text-white">
+                      <p className="text-sm text-foreground">
                         <span className="font-medium">{meta.label}</span>
-                        {log.targetGymName && <span className="text-ink-400"> — {log.targetGymName}</span>}
-                        {log.details && <span className="text-ink-500"> ({log.details})</span>}
+                        {log.targetGymName && <span className="text-muted-foreground"> — {log.targetGymName}</span>}
+                        {log.details && <span className="text-muted-foreground"> ({log.details})</span>}
                       </p>
-                      <p className="text-xs text-ink-500">by {log.actorEmail}</p>
+                      <p className="text-xs text-muted-foreground">by {log.actorEmail}</p>
                     </div>
                   </div>
-                  <span className="text-xs text-ink-500 shrink-0">
+                  <span className="text-xs text-muted-foreground shrink-0">
                     {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
                   </span>
                 </div>
               );
             })
           ) : (
-            <p className="text-ink-400 text-center py-10 text-sm">No admin activity yet.</p>
+            <p className="text-muted-foreground text-center py-10 text-sm">No admin activity yet.</p>
           )}
         </div>
       </div>

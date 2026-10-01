@@ -2,17 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* shadcn/ui design tokens (HSL channels) — one light theme for the whole app. */
 @layer base {
+  :root {
+    --background: 220 20% 97%;
+    --foreground: 222 25% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 25% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 25% 10%;
+    --primary: 0 72% 51%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 93%;
+    --secondary-foreground: 222 25% 10%;
+    --muted: 220 14% 93%;
+    --muted-foreground: 220 9% 40%;
+    --accent: 220 14% 93%;
+    --accent-foreground: 222 25% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 69% 31%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 95% 44%;
+    --warning-foreground: 0 0% 100%;
+    --border: 220 13% 88%;
+    --input: 220 13% 82%;
+    --ring: 0 72% 51%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
   body {
-    @apply bg-ink-950 text-white antialiased;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: 'ss01' 1, 'cv01' 1;
+    -webkit-tap-highlight-color: transparent;
   }
 
   ::selection {
-    @apply bg-primary-500/40 text-white;
+    @apply bg-primary/20 text-foreground;
   }
 
-  /* Slim, premium scrollbars */
+  /* Slim scrollbars (desktop) */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -21,129 +53,118 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-white/10 rounded-full;
+    @apply bg-foreground/15 rounded-full;
     border: 3px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-white/20;
-  }
-
-  /* Native <select> dropdown popups don't inherit the page's translucent
-     dark background, so force an opaque one here or options render invisible
-     (white text on the browser's default white popup). */
-  select option {
-    @apply bg-ink-800 text-white;
+    @apply bg-foreground/25;
   }
 }
 
 @layer components {
-  /* ---- Buttons ---- */
+  /* The one card style every screen uses: white, soft lift, hairline edge. */
+  .surface {
+    @apply bg-card text-card-foreground rounded-3xl border border-border/70 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_2px_8px_-2px_rgb(16_24_40/0.06)];
+  }
+
+  .section-title {
+    @apply text-lg font-bold tracking-tight;
+  }
+
+  /* ---- Shared classes still used by the super admin pages ---- */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 active:bg-primary-800 text-white font-semibold py-2.5 px-4 rounded-xl shadow-soft transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 active:bg-white/15 text-white font-semibold py-2.5 px-4 rounded-xl border border-white/10 transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 bg-card hover:bg-accent text-foreground font-semibold py-2.5 px-4 rounded-xl border border-border transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold py-2.5 px-4 rounded-xl shadow-soft transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 bg-destructive hover:bg-destructive/90 text-destructive-foreground font-semibold py-2.5 px-4 rounded-xl shadow-sm transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 text-ink-400 hover:text-white hover:bg-white/10 font-medium py-2 px-3 rounded-lg transition-colors duration-150;
+    @apply inline-flex items-center justify-center gap-2 text-muted-foreground hover:text-foreground hover:bg-accent font-medium py-2 px-3 rounded-lg transition-colors duration-150;
   }
 
-  /* ---- Surfaces ---- */
   .card {
-    @apply bg-ink-900 rounded-2xl shadow-card border border-white/10 p-6;
+    @apply surface p-6;
   }
 
   .card-hover {
-    @apply transition-all duration-200 hover:shadow-lift hover:-translate-y-0.5 hover:border-primary-500/30;
+    @apply transition-all duration-200 hover:shadow-lift hover:-translate-y-0.5 hover:border-primary/30;
   }
 
-  /* ---- Form controls ---- */
   .input {
-    @apply w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-[0.925rem] text-white placeholder:text-ink-500 transition-all duration-150 focus:outline-none focus:ring-4 focus:ring-primary-500/15 focus:border-primary-400;
+    @apply w-full h-11 px-3.5 bg-card border border-input rounded-xl text-base text-foreground placeholder:text-muted-foreground transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring;
+  }
+
+  textarea.input {
+    @apply h-auto py-2.5;
   }
 
   .label {
-    @apply block text-xs font-semibold text-ink-400 uppercase tracking-wide mb-1.5;
+    @apply block text-sm font-semibold text-muted-foreground mb-1.5;
   }
 
-  /* ---- Typography ---- */
   .page-title {
-    @apply font-display text-3xl md:text-4xl text-white uppercase tracking-wide;
+    @apply text-2xl md:text-3xl font-bold tracking-tight text-foreground;
   }
 
   .page-subtitle {
-    @apply text-ink-400 mt-1;
+    @apply text-muted-foreground mt-1;
   }
 
-  /* ---- Badges ---- */
   .badge {
     @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
   }
 
   .badge-success {
-    @apply badge bg-emerald-500/15 text-emerald-400 ring-1 ring-inset ring-emerald-500/20;
+    @apply badge bg-success/10 text-success;
   }
 
   .badge-warning {
-    @apply badge bg-amber-500/15 text-amber-400 ring-1 ring-inset ring-amber-500/20;
+    @apply badge bg-warning/10 text-warning;
   }
 
   .badge-danger {
-    @apply badge bg-rose-500/15 text-rose-400 ring-1 ring-inset ring-rose-500/20;
+    @apply badge bg-destructive/10 text-destructive;
   }
 
   .badge-neutral {
-    @apply badge bg-white/10 text-ink-300 ring-1 ring-inset ring-white/10;
+    @apply badge bg-muted text-muted-foreground;
   }
 
   .badge-info {
-    @apply badge bg-sky-500/15 text-sky-400 ring-1 ring-inset ring-sky-500/20;
+    @apply badge bg-sky-500/10 text-sky-700;
   }
 
-  /* ---- Avatars ---- */
   .avatar-fallback {
-    @apply flex items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-800 text-white font-bold shrink-0;
+    @apply flex items-center justify-center rounded-full bg-primary/10 text-primary font-bold shrink-0;
   }
 
-  /* ---- Sidebar nav ---- */
-  .sidebar-link {
-    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[0.925rem] font-medium text-ink-300 transition-all duration-150 hover:bg-white/5 hover:text-white;
-  }
-
-  .sidebar-link-active {
-    @apply flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[0.925rem] font-semibold text-white bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)];
-  }
-
-  /* ---- Tables ---- */
   .table-head {
-    @apply px-5 py-3 text-left text-[0.7rem] font-semibold text-ink-500 uppercase tracking-wider;
+    @apply px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider;
   }
 
-  /* ---- Loading spinner ---- */
   .spinner {
-    @apply animate-spin rounded-full border-2 border-white/10 border-t-primary-500;
+    @apply animate-spin rounded-full border-2 border-muted border-t-primary;
   }
 
-  /* ---- Modal ---- */
   .modal-backdrop {
-    @apply fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4;
+    @apply fixed inset-0 bg-ink-950/40 backdrop-blur-sm flex items-center justify-center z-50 p-4;
   }
 
   .modal-panel {
-    @apply bg-ink-900 border border-white/10 rounded-2xl shadow-lift p-6 max-w-md w-full max-h-[90vh] overflow-y-auto;
+    @apply bg-card text-card-foreground border border-border rounded-3xl shadow-lift p-6 max-w-md w-full max-h-[90vh] overflow-y-auto;
   }
 
-  /* ---- Spotlight hover glow ---- */
+  /* Spotlight hover glow (admin stat cards) */
   .spotlight {
     @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100;
-    background: radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 50%), var(--spot-color, rgb(249 115 22 / 0.14)), transparent 72%);
+    background: radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 50%), var(--spot-color, rgb(239 68 68 / 0.08)), transparent 72%);
   }
 }
 
@@ -152,15 +173,16 @@
     animation: fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  /* Diagonal hazard-stripe accent bar — used as a section divider */
+  /* Diagonal accent bar — admin dashboard divider */
   .hazard-stripe {
     height: 6px;
+    border-radius: 9999px;
     background-image: repeating-linear-gradient(
       -45deg,
       theme('colors.primary.500') 0,
       theme('colors.primary.500') 8px,
-      theme('colors.ink.950') 8px,
-      theme('colors.ink.950') 16px
+      transparent 8px,
+      transparent 16px
     );
   }
 }
@@ -174,14 +196,4 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-@keyframes aurora-drift-1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(40px, -30px) scale(1.15); }
-}
-
-@keyframes aurora-drift-2 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-30px, 30px) scale(1.1); }
 }

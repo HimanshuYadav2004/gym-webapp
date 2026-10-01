@@ -3,15 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { Dumbbell, ShieldAlert, Check, CreditCard, LogOut } from 'lucide-react';
+import { ShieldAlert, Check, LogOut, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatINR } from '../utils/currency';
 import { loadRazorpayScript } from '../utils/loadRazorpay';
+import { BrandMark } from '../components/AuthLayout';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const perks = [
-  'Unlimited members, payments & attendance tracking',
-  'Member self check-in via QR code',
-  'Full dashboard, analytics & renewal alerts'
+  'Unlimited members, fees and attendance',
+  'Members check in by scanning your QR',
+  'Fee reminders on WhatsApp in one tap'
 ];
 
 const RenewLicense = () => {
@@ -24,7 +27,18 @@ const RenewLicense = () => {
   useEffect(() => {
     axios
       .get('/api/license')
-      .then((res) => setLicense(res.data.license))
+      .then((res) => {
+        const lic = res.data.license;
+        // Same rule as the backend license gate — an active owner has nothing to pay for here.
+        const active =
+          lic.licenseStatus !== 'suspended' &&
+          !(lic.licenseExpiresAt && new Date(lic.licenseExpiresAt) < new Date());
+        if (active) {
+          navigate('/dashboard', { replace: true });
+          return;
+        }
+        setLicense(lic);
+      })
       .catch(() => toast.error('Failed to load license status'))
       .finally(() => setLoading(false));
   }, []);
@@ -95,76 +109,59 @@ const RenewLicense = () => {
   };
 
   const isExpired = license?.licenseExpiresAt && new Date(license.licenseExpiresAt) < new Date();
+  const suspended = license?.licenseStatus === 'suspended';
+  const price = formatINR(license?.licenseAmount || 999);
 
   return (
-    <div className="min-h-screen bg-ink-950 flex items-center justify-center px-5 py-10">
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col items-center px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-10">
       <div className="w-full max-w-md">
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-500/15 ring-1 ring-primary-400/25 mb-4">
-            <Dumbbell className="text-primary-400" size={26} />
-          </div>
-          <span className="font-display text-lg tracking-wide">
-            GYM<span className="text-primary-500">FLOW</span>
-          </span>
-        </div>
+        <BrandMark className="justify-center mb-10" />
 
-        <div className="card animate-fade-up">
-          {loading ? (
-            <div className="flex justify-center py-10">
-              <div className="spinner w-8 h-8" />
+        {loading ? (
+          <Skeleton className="h-96 rounded-3xl" />
+        ) : (
+          <div className="surface p-6">
+            <div className="w-14 h-14 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
+              <ShieldAlert size={26} />
             </div>
-          ) : (
-            <>
-              <div className="flex items-center gap-3 mb-5">
-                <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-rose-500/15 text-rose-400 shrink-0">
-                  <ShieldAlert size={20} />
-                </div>
-                <div>
-                  <h1 className="font-display text-xl text-white uppercase tracking-wide">
-                    {isExpired ? 'License Expired' : 'Renew Your License'}
-                  </h1>
-                  <p className="text-ink-400 text-sm">
-                    {isExpired
-                      ? `Expired ${format(new Date(license.licenseExpiresAt), 'MMM dd, yyyy')}`
-                      : `${user?.gymName || 'Your gym'}'s access is on hold`}
-                  </p>
-                </div>
-              </div>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {suspended ? 'Your access is paused' : isExpired ? 'Your plan has ended' : 'Renew your plan'}
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              {isExpired && !suspended
+                ? `${user?.gymName || 'Your gym'}'s GymFlow plan ended on ${format(new Date(license.licenseExpiresAt), 'd MMMM yyyy')}. Your data is safe — pay to continue.`
+                : `Pay to continue using GymFlow for ${user?.gymName || 'your gym'}. Your data is safe.`}
+            </p>
 
-              <div className="bg-black/30 border border-white/10 rounded-2xl p-5 mb-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold text-ink-500 uppercase tracking-wide">{license?.licensePlan || 'Monthly'} Plan</p>
-                    <p className="font-display text-3xl text-white mt-1 tracking-wide">{formatINR(license?.licenseAmount || 999)}</p>
-                    <p className="text-ink-500 text-xs mt-1">per 30 days</p>
-                  </div>
-                  <CreditCard className="text-ink-600" size={32} />
-                </div>
-              </div>
+            <div className="rounded-2xl bg-muted/60 p-5 my-6">
+              <p className="text-sm font-semibold text-muted-foreground">{license?.licensePlan || 'Monthly'} plan</p>
+              <p className="text-4xl font-bold tracking-tight tabular-nums mt-1">{price}</p>
+              <p className="text-sm text-muted-foreground">for 30 days</p>
+            </div>
 
-              <div className="space-y-2.5 mb-6">
-                {perks.map((p) => (
-                  <div key={p} className="flex items-start gap-2.5 text-sm text-ink-300">
-                    <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" strokeWidth={3} />
-                    {p}
-                  </div>
-                ))}
-              </div>
+            <ul className="space-y-3 mb-6">
+              {perks.map((p) => (
+                <li key={p} className="flex items-start gap-3">
+                  <span className="w-6 h-6 rounded-full bg-success/10 text-success flex items-center justify-center shrink-0">
+                    <Check size={14} strokeWidth={3} />
+                  </span>
+                  {p}
+                </li>
+              ))}
+            </ul>
 
-              <button onClick={handlePay} disabled={paying} className="w-full btn-primary py-3">
-                {paying ? 'Opening secure checkout...' : `Pay ${formatINR(license?.licenseAmount || 999)} & Reactivate`}
-              </button>
-              <p className="text-center text-xs text-ink-600 mt-3">
-                Secured by Razorpay — cards, UPI &amp; netbanking accepted.
-              </p>
+            <Button size="lg" className="w-full" onClick={handlePay} disabled={paying}>
+              {paying ? 'Opening payment…' : `Pay ${price} and continue`}
+            </Button>
+            <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground mt-3">
+              <Lock size={14} /> Secure payment by Razorpay · UPI, cards, netbanking
+            </p>
+          </div>
+        )}
 
-              <button onClick={handleLogout} className="btn-ghost text-ink-500 hover:text-white w-full mt-2 text-sm">
-                <LogOut size={14} />
-                Log out
-              </button>
-            </>
-          )}
-        </div>
+        <Button variant="ghost" className="w-full mt-4 text-muted-foreground" onClick={handleLogout}>
+          <LogOut /> Log out
+        </Button>
       </div>
     </div>
   );

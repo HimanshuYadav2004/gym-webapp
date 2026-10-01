@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   plugins: [
@@ -14,7 +15,7 @@ export default defineConfig({
         description: 'Members, payments, attendance & QR check-in for your gym',
         start_url: '/',
         display: 'standalone',
-        background_color: '#0c0d11',
+        background_color: '#f6f7f9',
         theme_color: '#0c0d11',
         orientation: 'portrait',
         icons: [
@@ -51,11 +52,14 @@ export default defineConfig({
       }
     })
   ],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
+  },
   server: {
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5050',
         changeOrigin: true
       }
     }

@@ -1,35 +1,40 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
-import AuthLayout from '../components/AuthLayout';
+import { digitsOnly, toStoredPhone } from '../utils/phone';
+import AuthLayout, { AuthTitle, PasswordInput } from '../components/AuthLayout';
+import { Field } from '../components/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const Register = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-    fullName: '',
-    phoneNumber: '',
-    gymName: '',
-    gymAddress: ''
-  });
+  const [form, setForm] = useState({ fullName: '', phone: '', gymName: '', gymAddress: '', email: '', password: '' });
   const [loading, setLoading] = useState(false);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const valid =
+    form.fullName.trim() && form.phone.length === 10 && form.gymName.trim() && form.email.trim() && form.password.length >= 6;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-
     try {
-      const response = await axios.post('/api/auth/register', formData);
-      login(response.data.token, response.data.gymOwner);
-      toast.success('Registration submitted — awaiting approval!');
+      const res = await axios.post('/api/auth/register', {
+        fullName: form.fullName.trim(),
+        phoneNumber: toStoredPhone(form.phone),
+        gymName: form.gymName.trim(),
+        gymAddress: form.gymAddress.trim(),
+        email: form.email.trim(),
+        password: form.password
+      });
+      login(res.data.token, res.data.gymOwner);
       navigate('/pending-approval');
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Registration failed');
+      toast.error(error.response?.data?.error || 'Could not register. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -37,94 +42,71 @@ const Register = () => {
 
   return (
     <AuthLayout wide>
-      <h1 className="font-display text-3xl uppercase text-white tracking-wide">Register your gym</h1>
-      <p className="text-ink-400 mt-1.5 mb-8">Start managing your gym members efficiently</p>
+      <AuthTitle title="Register your gym" subtitle="Takes a minute. We’ll approve you shortly after." />
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label className="label">Full Name *</label>
-            <input
-              type="text"
-              className="input"
-              placeholder="Karanveer Sidhu"
-              value={formData.fullName}
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              required
-            />
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <section className="space-y-5">
+          <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Your gym</p>
+          <Field label="Gym name" htmlFor="gymName">
+            <Input id="gymName" value={form.gymName} onChange={set('gymName')} autoCapitalize="words" placeholder="e.g. Iron Paradise Gym" required />
+          </Field>
+          <Field label="Gym address" htmlFor="gymAddress" hint="Optional">
+            <Input id="gymAddress" value={form.gymAddress} onChange={set('gymAddress')} autoCapitalize="words" placeholder="e.g. SCO 45, Sector 34-A" />
+          </Field>
+        </section>
 
-          <div>
-            <label className="label">Email Address *</label>
-            <input
+        <section className="space-y-5">
+          <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">You</p>
+          <Field label="Your name" htmlFor="fullName">
+            <Input id="fullName" value={form.fullName} onChange={set('fullName')} autoCapitalize="words" autoComplete="name" required />
+          </Field>
+          <Field label="Phone number" htmlFor="phone">
+            <div className="flex">
+              <span className="h-12 px-4 flex items-center rounded-l-xl border border-r-0 border-input bg-muted font-medium">+91</span>
+              <Input
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                value={form.phone}
+                onChange={(e) => setForm((f) => ({ ...f, phone: digitsOnly(e.target.value).slice(0, 10) }))}
+                placeholder="98765 43210"
+                className="rounded-l-none"
+                required
+              />
+            </div>
+          </Field>
+        </section>
+
+        <section className="space-y-5">
+          <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Sign-in details</p>
+          <Field label="Email" htmlFor="email">
+            <Input
+              id="email"
               type="email"
-              className="input"
-              placeholder="owner@ironparadise.in"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              value={form.email}
+              onChange={set('email')}
+              placeholder="you@yourgym.in"
               required
             />
-          </div>
+          </Field>
+          <Field label="Password" htmlFor="password" hint="At least 6 characters">
+            <PasswordInput id="password" value={form.password} onChange={set('password')} autoComplete="new-password" minLength={6} />
+          </Field>
+        </section>
 
-          <div>
-            <label className="label">Phone Number *</label>
-            <input
-              type="tel"
-              className="input"
-              placeholder="+91 98765 43210"
-              value={formData.phoneNumber}
-              onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="label">Password *</label>
-            <input
-              type="password"
-              className="input"
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              required
-              minLength={6}
-            />
-          </div>
-
-          <div>
-            <label className="label">Gym Name *</label>
-            <input
-              type="text"
-              className="input"
-              placeholder="Iron Paradise Gym"
-              value={formData.gymName}
-              onChange={(e) => setFormData({ ...formData, gymName: e.target.value })}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="label">Gym Address</label>
-            <input
-              type="text"
-              className="input"
-              placeholder="SCO 45, Sector 34-A, Chandigarh"
-              value={formData.gymAddress}
-              onChange={(e) => setFormData({ ...formData, gymAddress: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <button type="submit" disabled={loading} className="w-full btn-primary py-3">
-          {loading ? 'Creating Account...' : 'Create Account'}
-          {!loading && <ArrowRight size={17} />}
-        </button>
+        <Button type="submit" size="lg" className="w-full" disabled={!valid || loading}>
+          {loading ? 'Creating your account…' : 'Create account'}
+        </Button>
       </form>
 
-      <p className="mt-8 text-center text-sm text-ink-400">
-        Already have an account?{' '}
-        <Link to="/login" className="text-primary-400 hover:text-primary-300 font-semibold">
-          Sign In
+      <p className="mt-8 text-center text-muted-foreground">
+        Already registered?{' '}
+        <Link to="/login" className="font-semibold text-primary">
+          Sign in
         </Link>
       </p>
     </AuthLayout>

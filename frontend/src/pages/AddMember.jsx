@@ -1,228 +1,462 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, User } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Camera,
+  ChevronDown,
+  CircleCheckBig,
+  MessageCircle,
+  UserPlus,
+  X
+} from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { addDays, format } from 'date-fns';
+import { useAuth } from '../context/AuthContext';
 import { digitsOnly, toStoredPhone } from '../utils/phone';
+import { formatINR } from '../utils/currency';
+import { whatsappLink } from '@/lib/contact';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Field, Chips, OptionCard, MoneyInput, SummaryRow, PAY_METHODS } from '../components/form';
+import { PlanPicker, usePlans, isPlanValid } from '../components/PlanPicker';
+
+const STEPS = ['Details', 'Plan', 'Payment'];
+
+const todayISO = () => format(new Date(), 'yyyy-MM-dd');
+
+const emptyForm = {
+  fullName: '',
+  phone: '',
+  address: '',
+  photo: null,
+  gender: '',
+  dateOfBirth: '',
+  email: '',
+  emergencyContact: ''
+};
 
 const AddMember = () => {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [photoPreview, setPhotoPreview] = useState(null);
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    phoneNumber: '',
-    dateOfBirth: '',
-    gender: '',
-    address: '',
-    emergencyContact: '',
-    photo: null
-  });
+  const { user } = useAuth();
 
-  const handlePhotoChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setFormData({ ...formData, photo: file });
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState(emptyForm);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [showMore, setShowMore] = useState(false);
+
+  const plans = usePlans();
+  const [plan, setPlan] = useState(null); // { planName, planDuration, planAmount, custom? } | 'none'
+  const [startDate, setStartDate] = useState(todayISO());
+
+  const [payChoice, setPayChoice] = useState('full'); // full | part | none
+  const [partAmount, setPartAmount] = useState('');
+  const [method, setMethod] = useState('cash');
+
+  const [saving, setSaving] = useState(false);
+  const [duplicate, setDuplicate] = useState(null);
+  const [saved, setSaved] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step]);
+
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const phoneDigits = digitsOnly(form.phone).slice(0, 10);
+  const detailsOk = form.fullName.trim().length > 1 && phoneDigits.length === 10;
+
+  const hasPlan = plan && plan !== 'none';
+  const price = hasPlan ? Number(plan.planAmount) || 0 : 0;
+  const planOk = plan === 'none' || isPlanValid(plan);
+
+  const paidAmount = useMemo(() => {
+    if (payChoice === 'none') return 0;
+    if (payChoice === 'full') return price;
+    return Number(partAmount) || 0;
+  }, [payChoice, price, partAmount]);
+  const balance = Math.max(price - paidAmount, 0);
+  const paymentOk = payChoice !== 'part' || (paidAmount > 0 && (!hasPlan || paidAmount <= price));
+
+  const endDate = hasPlan ? addDays(new Date(startDate), Number(plan.planDuration)) : null;
+
+  const handlePhoto = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setForm((f) => ({ ...f, photo: file }));
+    const reader = new FileReader();
+    reader.onloadend = () => setPhotoPreview(reader.result);
+    reader.readAsDataURL(file);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const choosePlan = (p) => {
+    setPlan(p);
+    // Default to "paid in full" whenever the price changes.
+    setPayChoice('full');
+  };
 
-    if (formData.phoneNumber.length !== 10) {
-      toast.error('Enter a valid 10-digit phone number');
-      return;
-    }
+  const skipPlan = () => {
+    setPlan('none');
+    setPayChoice('none');
+    setStep(2);
+  };
 
-    setLoading(true);
+  const back = () => {
+    if (step === 0) navigate(-1);
+    else setStep((s) => s - 1);
+  };
 
+  const save = async () => {
+    setSaving(true);
+    setDuplicate(null);
     try {
       const data = new FormData();
-      Object.keys(formData).forEach(key => {
-        if (formData[key]) {
-          data.append(key, key === 'phoneNumber' ? toStoredPhone(formData[key]) : formData[key]);
-        }
-      });
+      data.append('fullName', form.fullName.trim());
+      data.append('phoneNumber', toStoredPhone(phoneDigits));
+      if (form.address.trim()) data.append('address', form.address.trim());
+      if (form.email.trim()) data.append('email', form.email.trim());
+      if (form.gender) data.append('gender', form.gender);
+      if (form.dateOfBirth) data.append('dateOfBirth', form.dateOfBirth);
+      if (form.emergencyContact.trim()) data.append('emergencyContact', form.emergencyContact.trim());
+      if (form.photo) data.append('photo', form.photo);
 
-      const response = await axios.post('/api/members', data, {
+      if (hasPlan) {
+        data.append('planName', plan.planName.trim());
+        data.append('planDuration', String(plan.planDuration));
+        data.append('planAmount', String(price));
+        data.append('startDate', startDate);
+      }
+      if (paidAmount > 0) {
+        data.append('amountPaid', String(paidAmount));
+        data.append('paymentMethod', method);
+      }
+
+      const res = await axios.post('/api/members/onboard', data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-
-      toast.success('Member added successfully!');
-      navigate(`/members/${response.data.member.id}`);
+      setSaved(res.data.member);
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to add member');
+      if (error.response?.status === 409) {
+        setDuplicate(error.response.data.existingMember);
+      } else {
+        toast.error(error.response?.data?.error || 'Could not save. Check your internet and try again.');
+      }
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
+  const startOver = () => {
+    setForm(emptyForm);
+    setPhotoPreview(null);
+    setShowMore(false);
+    setPlan(null);
+    setStartDate(todayISO());
+    setPayChoice('full');
+    setPartAmount('');
+    setMethod('cash');
+    setDuplicate(null);
+    setSaved(null);
+    setStep(0);
+  };
+
+  if (saved) {
+    return <Success member={saved} gymName={user?.gymName} onAnother={startOver} />;
+  }
+
+  const nextDisabled = [!detailsOk, !planOk, !paymentOk || saving][step];
+  const onNext = step < 2 ? () => setStep(step + 1) : save;
+  const nextLabel = step < 2 ? 'Next' : saving ? 'Saving…' : 'Save member';
+
   return (
-    <div className="max-w-3xl">
-      <div className="mb-6">
-        <button
-          onClick={() => navigate('/members')}
-          className="btn-ghost -ml-3 mb-3"
-        >
-          <ArrowLeft size={17} />
-          Back to Members
-        </button>
-        <h1 className="page-title">Add New Member</h1>
-        <p className="page-subtitle">Fill in the member details below</p>
+    <div className="max-w-xl mx-auto pb-28 md:pb-0">
+      {/* Header + progress */}
+      <div className="flex items-center gap-2 -ml-2 mb-4">
+        <Button variant="ghost" size="icon" onClick={back} aria-label="Back">
+          <ArrowLeft />
+        </Button>
+        <div className="flex-1">
+          <h1 className="text-xl font-bold leading-tight">Add new member</h1>
+          <p className="text-sm text-muted-foreground">
+            Step {step + 1} of 3 · {STEPS[step]}
+          </p>
+        </div>
+        <Button variant="ghost" size="icon" onClick={() => navigate('/members')} aria-label="Cancel">
+          <X />
+        </Button>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 mb-6">
+        {STEPS.map((s, i) => (
+          <div key={s} className={cn('h-1.5 rounded-full', i <= step ? 'bg-primary' : 'bg-muted')} />
+        ))}
       </div>
 
-      <form onSubmit={handleSubmit} className="card space-y-8">
-        {/* Photo Upload */}
-        <div className="flex justify-center">
-          <div className="relative">
-            {photoPreview ? (
-              <img
-                src={photoPreview}
-                alt="Preview"
-                className="w-28 h-28 rounded-full object-cover ring-4 ring-white/5"
-              />
-            ) : (
-              <div className="w-28 h-28 rounded-full bg-white/5 flex items-center justify-center ring-4 ring-white/5">
-                <User className="text-ink-500" size={36} />
-              </div>
-            )}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoChange}
-              className="hidden"
-              id="photo-upload"
-            />
-            <label
-              htmlFor="photo-upload"
-              className="absolute -bottom-1 -right-1 bg-primary-600 text-white rounded-full p-2.5 cursor-pointer hover:bg-primary-700 shadow-soft transition-colors"
-            >
-              <Camera size={15} />
-            </label>
-          </div>
-        </div>
+      {/* ---------- Step 1: who ---------- */}
+      {step === 0 && (
+        <div className="space-y-5">
+          <h2 className="text-2xl font-bold">Who is joining?</h2>
 
-        {/* Personal Information */}
-        <div>
-          <h3 className="text-sm font-semibold text-white uppercase tracking-wide mb-4 pb-3 border-b border-white/10">
-            Personal Information
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className="label">Full Name *</label>
-              <input
-                type="text"
-                className="input"
-                placeholder="Rohan Sharma"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="label">Phone Number *</label>
-              <div className="flex">
-                <span className="input rounded-r-none border-r-0 !w-16 shrink-0 flex items-center justify-center text-ink-400">
-                  +91
+          <div className="flex items-center gap-4">
+            <label className="relative cursor-pointer shrink-0">
+              {photoPreview ? (
+                <img src={photoPreview} alt="" className="w-20 h-20 rounded-full object-cover" />
+              ) : (
+                <span className="w-20 h-20 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+                  <Camera size={28} />
                 </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  className="input rounded-l-none"
-                  placeholder="9876543210"
-                  maxLength={10}
-                  value={formData.phoneNumber}
-                  onChange={(e) => setFormData({ ...formData, phoneNumber: digitsOnly(e.target.value).slice(0, 10) })}
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Email</label>
-              <input
-                type="email"
-                className="input"
-                placeholder="rohan.sharma@gmail.com"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              />
-            </div>
-
-            <div>
-              <label className="label">Date of Birth</label>
-              <input
-                type="date"
-                className="input"
-                value={formData.dateOfBirth}
-                onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-              />
-            </div>
-
-            <div>
-              <label className="label">Gender</label>
-              <select
-                className="input"
-                value={formData.gender}
-                onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-              >
-                <option value="">Select Gender</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="label">Emergency Contact</label>
-              <input
-                type="tel"
-                className="input"
-                placeholder="+91 98765 43210"
-                value={formData.emergencyContact}
-                onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
-              />
+              )}
+              <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
+            </label>
+            <div className="text-sm text-muted-foreground">
+              <p className="font-semibold text-foreground">{photoPreview ? 'Photo added' : 'Add a photo'}</p>
+              <p>Optional — tap the circle</p>
             </div>
           </div>
-        </div>
 
-        {/* Address */}
-        <div>
-          <label className="label">Address</label>
-          <textarea
-            className="input"
-            rows="3"
-            placeholder="House No. 245, Sector 22, Chandigarh, 160022"
-            value={formData.address}
-            onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-          />
-        </div>
+          <Field label="Full name" htmlFor="fullName">
+            <Input
+              id="fullName"
+              value={form.fullName}
+              onChange={set('fullName')}
+              autoCapitalize="words"
+              autoComplete="off"
+              placeholder="e.g. Rahul Sharma"
+              autoFocus
+            />
+          </Field>
 
-        {/* Actions */}
-        <div className="flex gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex-1 btn-primary py-3"
+          <Field
+            label="Phone number"
+            htmlFor="phone"
+            hint={form.phone && phoneDigits.length !== 10 ? `${phoneDigits.length} of 10 digits` : null}
           >
-            {loading ? 'Adding Member...' : 'Add Member'}
-          </button>
+            <div className="flex">
+              <span className="h-12 px-4 flex items-center rounded-l-xl border border-r-0 border-input bg-muted text-base font-medium">
+                +91
+              </span>
+              <Input
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="off"
+                value={phoneDigits}
+                onChange={(e) => setForm((f) => ({ ...f, phone: digitsOnly(e.target.value).slice(0, 10) }))}
+                placeholder="98765 43210"
+                className="rounded-l-none"
+              />
+            </div>
+          </Field>
+
+          <Field label="Area / address" htmlFor="address" hint="Helps you find them later by searching the area">
+            <Input
+              id="address"
+              value={form.address}
+              onChange={set('address')}
+              autoCapitalize="words"
+              autoComplete="off"
+              placeholder="e.g. Sector 22, near bus stand"
+            />
+          </Field>
+
           <button
             type="button"
-            onClick={() => navigate('/members')}
-            className="btn-secondary py-3 px-6"
+            onClick={() => setShowMore((v) => !v)}
+            className="flex items-center gap-1.5 text-primary font-semibold py-2"
           >
-            Cancel
+            <ChevronDown size={18} className={cn('transition-transform', showMore && 'rotate-180')} />
+            {showMore ? 'Hide extra details' : 'More details (optional)'}
+          </button>
+
+          {showMore && (
+            <div className="space-y-5 rounded-2xl bg-card border p-4">
+              <Field label="Gender">
+                <Chips
+                  options={[
+                    { value: 'male', label: 'Male' },
+                    { value: 'female', label: 'Female' },
+                    { value: 'other', label: 'Other' }
+                  ]}
+                  value={form.gender}
+                  onChange={(v) => setForm((f) => ({ ...f, gender: f.gender === v ? '' : v }))}
+                />
+              </Field>
+              <Field label="Date of birth" htmlFor="dob">
+                <Input id="dob" type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} />
+              </Field>
+              <Field label="Email" htmlFor="email">
+                <Input id="email" type="email" inputMode="email" value={form.email} onChange={set('email')} placeholder="name@example.com" />
+              </Field>
+              <Field label="Emergency contact" htmlFor="emergency">
+                <Input
+                  id="emergency"
+                  value={form.emergencyContact}
+                  onChange={set('emergencyContact')}
+                  placeholder="Name and phone"
+                />
+              </Field>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ---------- Step 2: plan ---------- */}
+      {step === 1 && (
+        <div className="space-y-5">
+          <h2 className="text-2xl font-bold">Which plan?</h2>
+
+          <PlanPicker
+            plans={plans}
+            plan={hasPlan ? plan : null}
+            onChange={choosePlan}
+            startDate={startDate}
+            onStartDate={(v) => setStartDate(v || todayISO())}
+          />
+
+          <button type="button" onClick={skipPlan} className="w-full text-center text-muted-foreground font-medium py-3">
+            Skip — add a plan later
           </button>
         </div>
-      </form>
+      )}
+
+      {/* ---------- Step 3: payment + summary ---------- */}
+      {step === 2 && (
+        <div className="space-y-5">
+          <h2 className="text-2xl font-bold">Did they pay?</h2>
+
+          <div className="space-y-3">
+            {(hasPlan
+              ? [
+                  { value: 'full', title: `Yes, paid ${formatINR(price)}`, desc: 'The full amount' },
+                  { value: 'part', title: 'Paid part of it', desc: 'Rest will be paid later' },
+                  { value: 'none', title: 'Not yet', desc: 'Will pay later' }
+                ]
+              : [
+                  { value: 'part', title: 'Yes, paid something', desc: 'e.g. a joining fee' },
+                  { value: 'none', title: 'No payment', desc: 'Nothing to record now' }
+                ]
+            ).map((o) => (
+              <OptionCard
+                key={o.value}
+                selected={payChoice === o.value}
+                onClick={() => setPayChoice(o.value)}
+                title={o.title}
+                desc={o.desc}
+              />
+            ))}
+          </div>
+
+          {payChoice === 'part' && (
+            <Field
+              label="How much did they pay?"
+              htmlFor="partAmount"
+              hint={hasPlan && paidAmount > price ? `That’s more than the plan price (${formatINR(price)})` : null}
+            >
+              <MoneyInput id="partAmount" min="1" value={partAmount} onChange={(e) => setPartAmount(e.target.value)} autoFocus />
+            </Field>
+          )}
+
+          {paidAmount > 0 && (
+            <Field label="Paid by">
+              <Chips options={PAY_METHODS} value={method} onChange={setMethod} />
+            </Field>
+          )}
+
+          {/* Summary */}
+          <div className="rounded-2xl bg-card border divide-y">
+            <SummaryRow label="Name" value={form.fullName.trim()} />
+            <SummaryRow label="Phone" value={`+91 ${phoneDigits.slice(0, 5)} ${phoneDigits.slice(5)}`} />
+            {form.address.trim() && <SummaryRow label="Area" value={form.address.trim()} />}
+            <SummaryRow
+              label="Plan"
+              value={hasPlan ? `${plan.planName} · ${formatINR(price)}` : 'No plan yet'}
+              sub={hasPlan && endDate ? `${format(new Date(startDate), 'd MMM')} – ${format(endDate, 'd MMM yyyy')}` : null}
+            />
+            <SummaryRow
+              label="Paid now"
+              value={paidAmount > 0 ? `${formatINR(paidAmount)} · ${PAY_METHODS.find((m) => m.value === method)?.label}` : '—'}
+            />
+            {hasPlan && balance > 0 && <SummaryRow label="Still to pay" value={formatINR(balance)} danger />}
+          </div>
+
+          {duplicate && (
+            <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4">
+              <p className="font-semibold">{duplicate.fullName} already has this phone number</p>
+              <p className="text-sm text-muted-foreground mt-0.5 mb-3">
+                They may already be a member. Open their profile to renew instead.
+              </p>
+              <div className="flex gap-2">
+                <Button asChild>
+                  <Link to={`/members/${duplicate.id}`}>Open {duplicate.fullName.split(' ')[0]}</Link>
+                </Button>
+                <Button variant="secondary" onClick={() => setStep(0)}>
+                  Change number
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Main action — pinned to the bottom on phones, where the thumb is */}
+      <div className="fixed md:static inset-x-0 bottom-0 z-30 bg-background/95 backdrop-blur border-t md:border-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-0 md:mt-8">
+        <div className="max-w-xl mx-auto">
+          <Button size="lg" className="w-full" disabled={nextDisabled} onClick={onNext}>
+            {step === 2 && !saving && <UserPlus />}
+            {nextLabel}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Success = ({ member, gymName, onAnother }) => {
+  const navigate = useNavigate();
+  const membership = member.memberships?.[0];
+  const first = member.fullName.split(' ')[0];
+  const welcome = whatsappLink(
+    member.phoneNumber,
+    [
+      `Welcome to ${gymName || 'the gym'}, ${first}! 💪`,
+      membership
+        ? `Your ${membership.planName} plan is active till ${format(new Date(membership.endDate), 'd MMM yyyy')}.`
+        : null,
+      'See you at the gym!'
+    ]
+      .filter(Boolean)
+      .join(' ')
+  );
+
+  return (
+    <div className="max-w-xl mx-auto text-center pt-6">
+      <div className="w-20 h-20 mx-auto rounded-full bg-success/10 text-success flex items-center justify-center">
+        <CircleCheckBig size={40} />
+      </div>
+      <h1 className="text-2xl font-bold mt-4">{first} is now a member!</h1>
+      {membership ? (
+        <p className="text-muted-foreground mt-1">
+          {membership.planName} plan · till {format(new Date(membership.endDate), 'd MMM yyyy')}
+        </p>
+      ) : (
+        <p className="text-muted-foreground mt-1">No plan added yet</p>
+      )}
+
+      <div className="space-y-3 mt-8 text-left">
+        {welcome && (
+          <Button asChild size="lg" variant="secondary" className="w-full">
+            <a href={welcome} target="_blank" rel="noreferrer">
+              <MessageCircle /> Send welcome on WhatsApp
+            </a>
+          </Button>
+        )}
+        <Button size="lg" className="w-full" onClick={onAnother}>
+          <UserPlus /> Add another member
+        </Button>
+        <Button size="lg" variant="ghost" className="w-full" onClick={() => navigate(`/members/${member.id}`)}>
+          Open {first}’s profile
+        </Button>
+      </div>
     </div>
   );
 };

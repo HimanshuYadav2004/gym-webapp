@@ -10,8 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Members from './pages/Members';
 import MemberDetails from './pages/MemberDetails';
 import AddMember from './pages/AddMember';
-import DueMembers from './pages/DueMembers';
-import Payments from './pages/Payments';
+import Money from './pages/Money';
 import Attendance from './pages/Attendance';
 import CheckIn from './pages/CheckIn';
 import RenewLicense from './pages/RenewLicense';
@@ -50,7 +49,10 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <Toaster position="top-right" />
+        {/* Dark strip behind the iOS status bar (home-screen app uses white
+            status-bar text), so the clock stays readable on light pages. */}
+        <div aria-hidden="true" className="fixed top-0 inset-x-0 z-[60] h-[env(safe-area-inset-top)] bg-ink-950 pointer-events-none" />
+        <Toaster position="top-center" toastOptions={{ style: { borderRadius: '16px', fontWeight: 500 } }} />
         <Routes>
           <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
@@ -66,8 +68,8 @@ function App() {
             <Route path="members" element={<Members />} />
             <Route path="members/add" element={<AddMember />} />
             <Route path="members/:id" element={<MemberDetails />} />
-            <Route path="due-members" element={<DueMembers />} />
-            <Route path="payments" element={<Payments />} />
+            <Route path="due-members" element={<Money />} />
+            <Route path="payments" element={<Money />} />
             <Route path="attendance" element={<Attendance />} />
           </Route>
 

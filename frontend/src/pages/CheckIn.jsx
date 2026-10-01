@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { Dumbbell, Phone, ArrowRight, CheckCircle2, Flame, Clock, RotateCcw } from 'lucide-react';
+import { Dumbbell, CheckCircle2, Flame, Clock, ArrowRight, Check } from 'lucide-react';
 import { format } from 'date-fns';
+import { digitsOnly } from '../utils/phone';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import MemberAvatar from '../components/MemberAvatar';
 
+// Public page a member reaches by scanning the gym's QR: phone -> "is this you?" -> done.
 const CheckIn = () => {
   const { gymOwnerId } = useParams();
   const [gym, setGym] = useState(null);
@@ -24,19 +31,17 @@ const CheckIn = () => {
       .catch(() => setGymError(true));
   }, [gymOwnerId]);
 
-  const handleLookup = async (e) => {
+  const lookup = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       const res = await axios.post('/api/checkin/lookup', { gymOwnerId, phoneNumber: phone });
       setMatches(res.data.members);
-      if (res.data.members.length === 1) {
-        setSelected(res.data.members[0]);
-      }
+      setSelected(res.data.members.length === 1 ? res.data.members[0] : null);
       setStep('confirm');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong. Try again.');
+      setError(err.response?.data?.error || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -48,7 +53,7 @@ const CheckIn = () => {
       navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
     });
 
-  const handleConfirm = async () => {
+  const confirm = async () => {
     setLoading(true);
     setError('');
     try {
@@ -58,17 +63,16 @@ const CheckIn = () => {
           const pos = await getPosition();
           coords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
         } catch {
-          setError("This gym requires location access to check in — please allow it and try again.");
+          setError('This gym needs your location to check you in. Please allow it and try again.');
           setLoading(false);
           return;
         }
       }
-
       const res = await axios.post('/api/checkin/confirm', { memberId: selected.id, gymOwnerId, ...coords });
       setResult(res.data);
       setStep('done');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong. Try again.');
+      setError(err.response?.data?.error || 'Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -83,158 +87,152 @@ const CheckIn = () => {
     setError('');
   };
 
+  const first = (name) => name.split(' ')[0];
+
   return (
-    <div className="min-h-screen bg-ink-950 flex flex-col items-center px-5 py-10">
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col items-center px-5 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-10">
       <div className="w-full max-w-sm">
-        {/* Header */}
+        {/* Gym header */}
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-500/15 ring-1 ring-primary-400/25 mb-4">
-            <Dumbbell className="text-primary-400" size={26} />
+          <div className="w-16 h-16 rounded-2xl bg-ink-950 text-primary-400 flex items-center justify-center mb-4 shadow-lg shadow-ink-950/10">
+            <Dumbbell size={28} />
           </div>
           {gymError ? (
-            <p className="text-rose-400 text-sm">This check-in link isn't valid.</p>
+            <p className="text-destructive font-medium">This check-in link isn’t valid. Please ask the front desk.</p>
           ) : gym ? (
             <>
-              <p className="text-xs font-semibold text-primary-400 uppercase tracking-[0.2em] mb-1">Check In</p>
-              <h1 className="font-display text-2xl text-white uppercase tracking-wide">{gym.gymName}</h1>
-              {gym.gymAddress && <p className="text-ink-500 text-sm mt-1">{gym.gymAddress}</p>}
+              <h1 className="text-2xl font-bold tracking-tight">{gym.gymName}</h1>
+              <p className="text-muted-foreground">Check in for today’s workout</p>
             </>
           ) : (
-            <div className="spinner w-8 h-8" />
+            <>
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-4 w-40 mt-2" />
+            </>
           )}
         </div>
 
         {gym && step === 'phone' && (
-          <form onSubmit={handleLookup} className="card animate-fade-up">
-            <label className="label">Your Phone Number</label>
-            <div className="relative">
-              <Phone size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" />
-              <input
+          <form onSubmit={lookup} className="surface p-5 space-y-4">
+            <label htmlFor="phone" className="block text-lg font-semibold">
+              Your phone number
+            </label>
+            <div className="flex">
+              <span className="h-14 px-4 flex items-center rounded-l-2xl border border-r-0 border-input bg-muted text-lg font-medium">
+                +91
+              </span>
+              <Input
+                id="phone"
                 type="tel"
                 inputMode="numeric"
-                className="input pl-10"
+                autoComplete="tel-national"
                 placeholder="98765 43210"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
+                className="h-14 rounded-l-none rounded-r-2xl text-lg"
                 autoFocus
-                required
               />
             </div>
-            {error && <p className="text-rose-400 text-sm mt-3">{error}</p>}
-            <button type="submit" disabled={loading} className="w-full btn-primary py-3 mt-5">
-              {loading ? 'Looking you up...' : 'Find Me'}
-              {!loading && <ArrowRight size={17} />}
-            </button>
+            {error && <p className="text-destructive">{error}</p>}
+            <Button type="submit" size="lg" className="w-full" disabled={loading || phone.length < 10}>
+              {loading ? 'Finding you…' : 'Next'} {!loading && <ArrowRight />}
+            </Button>
           </form>
         )}
 
         {step === 'confirm' && (
-          <div className="card animate-fade-up">
+          <div className="surface p-5">
             {matches.length === 0 ? (
-              <p className="text-ink-400 text-sm text-center py-4">No members found with that number.</p>
+              <p className="text-center text-muted-foreground py-4">No member found with this number. Please ask the front desk.</p>
             ) : matches.length > 1 ? (
               <>
-                <p className="label mb-3">Multiple matches — that's you?</p>
+                <p className="text-lg font-semibold mb-3">Which one is you?</p>
                 <div className="space-y-2">
                   {matches.map((m) => (
                     <button
                       key={m.id}
                       onClick={() => setSelected(m)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-colors ${
-                        selected?.id === m.id ? 'border-primary-500 bg-primary-500/10' : 'border-white/10 hover:bg-white/5'
-                      }`}
-                    >
-                      {m.photoUrl ? (
-                        <img src={m.photoUrl} alt={m.fullName} className="w-10 h-10 rounded-full object-cover" />
-                      ) : (
-                        <div className="avatar-fallback w-10 h-10 text-sm">{m.fullName.charAt(0)}</div>
+                      className={cn(
+                        'w-full flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition-colors',
+                        selected?.id === m.id ? 'border-primary bg-primary/5' : 'border-border active:bg-accent'
                       )}
-                      <span className="font-medium text-white">{m.fullName}</span>
+                    >
+                      <MemberAvatar member={m} className="w-11 h-11" />
+                      <span className="flex-1 font-semibold">{m.fullName}</span>
+                      {selected?.id === m.id && <Check className="text-primary" size={20} />}
                     </button>
                   ))}
                 </div>
               </>
             ) : (
               <div className="flex flex-col items-center text-center py-2">
-                {selected.photoUrl ? (
-                  <img src={selected.photoUrl} alt={selected.fullName} className="w-20 h-20 rounded-full object-cover mb-4" />
-                ) : (
-                  <div className="avatar-fallback w-20 h-20 text-2xl mb-4">{selected.fullName.charAt(0)}</div>
-                )}
-                <p className="text-ink-400 text-sm">Is this you?</p>
-                <p className="font-display text-2xl text-white uppercase tracking-wide mt-1">{selected.fullName}</p>
-                <p className="text-ink-500 text-sm mt-0.5">{selected.membershipId}</p>
+                <MemberAvatar member={selected} className="w-24 h-24 text-3xl mb-4" />
+                <p className="text-muted-foreground">Is this you?</p>
+                <p className="text-2xl font-bold mt-0.5">{selected.fullName}</p>
               </div>
             )}
 
-            {error && <p className="text-rose-400 text-sm mt-3 text-center">{error}</p>}
+            {error && <p className="text-destructive mt-4 text-center">{error}</p>}
 
-            <div className="flex gap-2 mt-5">
-              <button onClick={reset} className="btn-secondary px-4">
-                <RotateCcw size={16} />
-              </button>
-              <button
-                onClick={handleConfirm}
-                disabled={loading || !selected}
-                className="flex-1 btn-primary py-3"
-              >
-                {loading ? 'Checking in...' : "Yes, that's me — Check In"}
-              </button>
+            <div className="space-y-2 mt-6">
+              {matches.length > 0 && (
+                <Button size="lg" className="w-full" onClick={confirm} disabled={loading || !selected}>
+                  {loading ? 'Checking in…' : 'Yes, check me in'}
+                </Button>
+              )}
+              <Button variant="ghost" className="w-full text-muted-foreground" onClick={reset}>
+                Use a different number
+              </Button>
             </div>
           </div>
         )}
 
         {step === 'done' && result && (
-          <div className="card animate-fade-up text-center py-8">
-            <div className={`flex items-center justify-center w-16 h-16 rounded-full mx-auto mb-5 ${
-              result.alreadyCheckedIn
-                ? (result.stillIn ? 'bg-sky-500/15 text-sky-400' : 'bg-amber-500/15 text-amber-400')
-                : 'bg-emerald-500/15 text-emerald-400'
-            }`}>
-              <CheckCircle2 size={32} />
+          <div className="surface p-6 text-center">
+            <div
+              className={cn(
+                'w-20 h-20 rounded-full mx-auto mb-5 flex items-center justify-center',
+                result.alreadyCheckedIn ? 'bg-sky-500/10 text-sky-600' : 'bg-success/10 text-success'
+              )}
+            >
+              <CheckCircle2 size={40} />
             </div>
 
             {result.alreadyCheckedIn ? (
               result.stillIn ? (
                 <>
-                  <p className="font-display text-2xl text-white uppercase tracking-wide">Already In!</p>
-                  <p className="text-ink-400 mt-2 text-sm">
-                    Hey {result.member.fullName.split(' ')[0]}, you checked in today at{' '}
-                    <span className="text-white font-medium">{format(new Date(result.checkInTime), 'hh:mm a')}</span> and haven't checked out yet.
+                  <p className="text-2xl font-bold">You’re already in!</p>
+                  <p className="text-muted-foreground mt-2">
+                    {first(result.member.fullName)}, you checked in today at {format(new Date(result.checkInTime), 'h:mm a')}.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-display text-2xl text-white uppercase tracking-wide">Visit Complete</p>
-                  <p className="text-ink-400 mt-2 text-sm">
-                    {result.member.fullName.split(' ')[0]}, you already visited today from{' '}
-                    <span className="text-white font-medium">{format(new Date(result.checkInTime), 'hh:mm a')}</span> to{' '}
-                    <span className="text-white font-medium">{format(new Date(result.checkOutTime), 'hh:mm a')}</span>. See you tomorrow!
+                  <p className="text-2xl font-bold">See you tomorrow!</p>
+                  <p className="text-muted-foreground mt-2">
+                    {first(result.member.fullName)}, you already came today ({format(new Date(result.checkInTime), 'h:mm a')} –{' '}
+                    {format(new Date(result.checkOutTime), 'h:mm a')}).
                   </p>
                 </>
               )
             ) : (
               <>
-                <p className="font-display text-2xl text-white uppercase tracking-wide">Checked In!</p>
-                <p className="text-ink-400 mt-2 text-sm">
-                  Welcome, {result.member.fullName.split(' ')[0]}. Have a great workout 💪
-                </p>
-                <div className="flex items-center justify-center gap-6 mt-5 pt-5 border-t border-white/10">
-                  <div className="flex items-center gap-2 text-sm text-ink-300">
-                    <Clock size={15} className="text-ink-500" />
-                    {format(new Date(result.checkInTime), 'hh:mm a')}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-primary-400 font-medium">
-                    <Flame size={15} />
-                    Visit #{result.visitCount}
-                  </div>
+                <p className="text-2xl font-bold">You’re checked in!</p>
+                <p className="text-muted-foreground mt-2">Welcome, {first(result.member.fullName)}. Have a great workout 💪</p>
+                <div className="flex items-center justify-center gap-6 mt-5 pt-5 border-t border-border/70">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Clock size={16} /> {format(new Date(result.checkInTime), 'h:mm a')}
+                  </span>
+                  <span className="flex items-center gap-2 font-semibold text-primary">
+                    <Flame size={16} /> Visit #{result.visitCount}
+                  </span>
                 </div>
               </>
             )}
 
-            <button onClick={reset} className="btn-ghost text-ink-400 hover:text-white mt-6 text-sm">
-              Not you? Check in someone else
-            </button>
+            <Button variant="ghost" className="w-full mt-6 text-muted-foreground" onClick={reset}>
+              Check in someone else
+            </Button>
           </div>
         )}
       </div>

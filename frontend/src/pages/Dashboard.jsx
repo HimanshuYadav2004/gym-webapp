@@ -1,16 +1,24 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Users, IndianRupee, CalendarCheck, AlertCircle, TrendingUp, ArrowUpRight, ArrowRight, UserPlus, Receipt, QrCode } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Users,
+  CalendarCheck,
+  BellRing,
+  ChevronRight,
+  PartyPopper,
+  UserPlus,
+  QrCode,
+  RefreshCw,
+  ArrowDownLeft
+} from 'lucide-react';
 import axios from 'axios';
-import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { useAuth } from '../context/AuthContext';
-import { formatINR } from '../utils/currency';
-import CountUp from '../components/CountUp';
-import SpotlightCard from '../components/SpotlightCard';
-import RevenueTrendChart from '../components/RevenueTrendChart';
-
-const countFormat = (n) => Math.round(n).toLocaleString('en-IN');
+import { formatINR, formatPaymentMethod } from '../utils/currency';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import DueCard from '../components/DueCard';
 
 const greeting = () => {
   const hour = new Date().getHours();
@@ -21,285 +29,226 @@ const greeting = () => {
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [revenueTrend, setRevenueTrend] = useState(null);
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    fetchDashboardData();
-    axios
-      .get('/api/dashboard/revenue-trend?days=30')
-      .then((res) => setRevenueTrend(res.data.trend))
-      .catch(() => {});
-  }, []);
-
-  const fetchDashboardData = async () => {
+  const load = async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      const response = await axios.get('/api/dashboard/stats');
-      setStats(response.data);
-    } catch (error) {
-      toast.error('Failed to fetch dashboard data');
+      const res = await axios.get('/api/dashboard/stats');
+      setData(res.data);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
+  useEffect(() => {
+    load();
+  }, []);
+
+  const firstName = user?.fullName?.split(' ')[0] || '';
+
+  if (loading) return <HomeSkeleton />;
+
+  if (failed) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="spinner w-12 h-12"></div>
+      <div className="text-center py-20">
+        <p className="text-lg font-semibold">Couldn’t load your gym’s data</p>
+        <p className="text-muted-foreground mt-1 mb-6">Check your internet and try again.</p>
+        <Button onClick={load}>
+          <RefreshCw /> Try again
+        </Button>
       </div>
     );
   }
 
-  const totalMembers = stats?.stats?.totalMembers || 0;
-  const activeMembers = stats?.stats?.activeMembers || 0;
-  const activeRate = totalMembers > 0 ? Math.round((activeMembers / totalMembers) * 100) : 0;
-
-  const statCards = [
-    {
-      title: 'Total Members',
-      value: totalMembers,
-      format: countFormat,
-      meta: 'Across your gym',
-      icon: Users,
-      chip: 'bg-primary-500/15 text-primary-400',
-      spot: 'rgb(239 68 68 / 0.18)',
-      link: '/members'
-    },
-    {
-      title: 'Active Members',
-      value: activeMembers,
-      format: countFormat,
-      meta: `${activeRate}% of total`,
-      icon: TrendingUp,
-      chip: 'bg-emerald-500/15 text-emerald-400',
-      spot: 'rgb(16 185 129 / 0.18)',
-      link: '/members?status=active'
-    },
-    {
-      title: "Today's Attendance",
-      value: stats?.stats?.todayAttendance || 0,
-      format: countFormat,
-      meta: 'Checked in today',
-      icon: CalendarCheck,
-      chip: 'bg-sky-500/15 text-sky-400',
-      spot: 'rgb(2 132 199 / 0.18)',
-      link: '/attendance'
-    },
-    {
-      title: 'Month Revenue',
-      value: parseFloat(stats?.stats?.monthRevenue || 0),
-      format: formatINR,
-      meta: format(new Date(), 'MMMM yyyy'),
-      icon: IndianRupee,
-      chip: 'bg-violet-500/15 text-violet-400',
-      spot: 'rgb(124 58 237 / 0.18)',
-      link: '/payments'
-    },
-    {
-      title: 'Due Members',
-      value: stats?.stats?.dueMembersCount || 0,
-      format: countFormat,
-      meta: 'Need renewal soon',
-      icon: AlertCircle,
-      chip: 'bg-rose-500/15 text-rose-400',
-      spot: 'rgb(225 29 72 / 0.18)',
-      link: '/due-members'
-    },
-  ];
+  const stats = data?.stats || {};
+  // Expired first, then whoever's plan ends soonest.
+  const due = [...(data?.dueMembers || [])].sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
+  const payments = data?.recentPayments || [];
+  const isNewGym = (stats.totalMembers ?? 0) === 0;
 
   return (
-    <div className="space-y-8">
-      {/* Hero header */}
-      <div className="rounded-2xl overflow-hidden bg-ink-900 border border-white/10 animate-fade-up">
-        <div className="hazard-stripe" />
-        <div className="p-5 sm:p-8 md:p-10 flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="w-6 h-px bg-primary-500 shrink-0" />
-              <p className="text-xs font-semibold text-primary-400 uppercase tracking-[0.2em] truncate">
-                {greeting()}, {user?.fullName?.split(' ')[0]}
+    <div className="max-w-2xl mx-auto space-y-7">
+      {/* Greeting */}
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
+        <h1 className="text-[1.65rem] font-bold tracking-tight mt-0.5">
+          {greeting()}
+          {firstName && `, ${firstName}`}
+        </h1>
+      </div>
+
+      {isNewGym ? (
+        <section className="surface p-5 space-y-3">
+          <div>
+            <h2 className="section-title">Let’s set up your gym</h2>
+            <p className="text-muted-foreground">Start here — it only takes a minute.</p>
+          </div>
+          <SetupStep n={1} icon={UserPlus} title="Add your first member" desc="Name, phone and their plan" onClick={() => navigate('/members/add')} />
+          <SetupStep n={2} icon={QrCode} title="Print your check-in QR" desc="Stick it at the entrance" onClick={() => navigate('/attendance')} />
+        </section>
+      ) : (
+        <>
+          {/* Hero: this month's money + three quick numbers */}
+          <section className="relative overflow-hidden rounded-3xl bg-ink-950 text-white p-5 sm:p-6 shadow-lg shadow-ink-950/10">
+            <div className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-primary-600/40 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-10 w-48 h-48 rounded-full bg-primary-500/10 blur-3xl" />
+
+            <Link to="/payments" className="relative block">
+              <p className="text-sm font-medium text-white/60">Collected in {format(new Date(), 'MMMM')}</p>
+              <p className="text-[2.5rem] leading-none font-bold tracking-tight tabular-nums mt-2">
+                {formatINR(stats.monthRevenue)}
               </p>
+            </Link>
+
+            <div className="relative grid grid-cols-3 gap-2 mt-6">
+              <HeroStat to="/members" icon={Users} value={stats.activeMembers ?? 0} label="Members" />
+              <HeroStat to="/attendance" icon={CalendarCheck} value={stats.todayAttendance ?? 0} label="Came today" />
+              <HeroStat to="/due-members" icon={BellRing} value={due.length} label="Fees due" highlight={due.length > 0} />
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-white uppercase tracking-wide leading-[0.95] break-words">
-              {user?.gymName || 'Your Gym'}
-            </h1>
-            <p className="text-ink-400 mt-3 text-sm sm:text-base">{format(new Date(), 'EEEE, MMMM d, yyyy')}</p>
+          </section>
+
+          {/* Two everyday shortcuts */}
+          <div className="grid grid-cols-2 gap-3">
+            <Shortcut to="/members/add" icon={UserPlus} label="Add member" tone="primary" />
+            <Shortcut to="/attendance" icon={QrCode} label="Check-in QR" tone="sky" />
           </div>
-          <Link to="/members/add" className="btn-primary self-start md:self-auto shrink-0">
-            <Users size={18} />
-            Add New Member
-          </Link>
-        </div>
-      </div>
 
-      {/* First-time onboarding checklist */}
-      {totalMembers === 0 && (
-        <div className="card animate-fade-up">
-          <h2 className="text-lg font-bold text-white">Get {user?.gymName || 'your gym'} set up</h2>
-          <p className="text-sm text-ink-400 mt-1 mb-6">Three quick steps to get GymFlow running for real.</p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[
-              { icon: UserPlus, title: 'Add your first member', desc: 'Photo, contact details, and their membership plan.', to: '/members/add', chip: 'bg-primary-500/15 text-primary-400' },
-              { icon: Receipt, title: 'Record a payment', desc: 'Log their joining fee so revenue starts tracking.', to: '/members', chip: 'bg-emerald-500/15 text-emerald-400' },
-              { icon: QrCode, title: 'Set up check-in QR', desc: 'Print it at the entrance for self check-ins.', to: '/attendance', chip: 'bg-sky-500/15 text-sky-400' },
-            ].map((step) => (
-              <Link
-                key={step.title}
-                to={step.to}
-                className="p-4 rounded-xl bg-black/30 border border-white/10 hover:border-primary-500/30 transition-colors"
-              >
-                <div className={`inline-flex items-center justify-center w-9 h-9 rounded-lg ${step.chip}`}>
-                  <step.icon size={16} />
+          {/* Who needs a renewal */}
+          <section>
+            <SectionHeader title="Fees due" subtitle="Ended, or ending in the next 7 days" to={due.length > 0 ? '/due-members' : null} />
+            {due.length === 0 ? (
+              <div className="surface p-8 text-center">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-success/10 text-success flex items-center justify-center">
+                  <PartyPopper size={26} />
                 </div>
-                <p className="font-medium text-white text-sm mt-3">{step.title}</p>
-                <p className="text-xs text-ink-400 mt-1">{step.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-5">
-        {statCards.map((stat, index) => (
-          <SpotlightCard
-            key={index}
-            as={Link}
-            to={stat.link}
-            spotlightColor={stat.spot}
-            className="card card-hover animate-fade-up"
-            style={{ animationDelay: `${index * 60}ms` }}
-          >
-            <div className={`inline-flex items-center justify-center w-11 h-11 rounded-xl ${stat.chip}`}>
-              <stat.icon size={20} strokeWidth={2.2} />
-            </div>
-            <p className="font-display text-4xl text-white mt-4 tracking-wide">
-              <CountUp value={stat.value} format={stat.format} />
-            </p>
-            <div className="flex items-center justify-between mt-2">
-              <p className="text-xs font-semibold text-ink-400 uppercase tracking-wide">{stat.title}</p>
-              <ArrowUpRight size={15} className="text-ink-600 group-hover:text-primary-400 transition-colors -translate-y-0.5 group-hover:translate-x-0.5 duration-150" />
-            </div>
-            <p className="text-xs text-ink-500 mt-2.5 pt-2.5 border-t border-white/10">{stat.meta}</p>
-          </SpotlightCard>
-        ))}
-      </div>
-
-      {/* Revenue Trend */}
-      <div className="card animate-fade-up" style={{ animationDelay: '200ms' }}>
-        <div className="mb-2">
-          <h2 className="text-lg font-bold text-white">Revenue — Last 30 Days</h2>
-          <p className="text-sm text-ink-400">Daily payments received across your gym</p>
-        </div>
-        {revenueTrend ? (
-          <RevenueTrendChart data={revenueTrend} />
-        ) : (
-          <div className="flex justify-center py-16">
-            <div className="spinner w-8 h-8" />
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Due Members */}
-        <div className="card animate-fade-up" style={{ animationDelay: '260ms' }}>
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-lg font-bold text-white">Upcoming Dues</h2>
-              <p className="text-sm text-ink-400">Renewals due within 7 days</p>
-            </div>
-            <Link to="/due-members" className="btn-ghost text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 text-sm">
-              View All
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="space-y-1">
-            {stats?.dueMembers?.length > 0 ? (
-              stats.dueMembers.slice(0, 5).map((member) => (
-                <Link
-                  key={member.id}
-                  to={`/members/${member.id}`}
-                  className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {member.photoUrl ? (
-                      <img
-                        src={member.photoUrl}
-                        alt={member.fullName}
-                        className="w-10 h-10 rounded-full object-cover shrink-0"
-                      />
-                    ) : (
-                      <div className="avatar-fallback w-10 h-10 text-sm">
-                        {member.fullName.charAt(0)}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-medium text-white truncate">{member.fullName}</p>
-                      <p className="text-sm text-ink-400 truncate">{member.membershipId}</p>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0 ml-3">
-                    <span className={member.isExpired ? 'badge-danger' : 'badge-warning'}>
-                      {member.isExpired ? 'Expired' : `${member.daysUntilExpiry}d left`}
-                    </span>
-                    <p className="text-xs text-ink-500 mt-1.5">{formatINR(member.planAmount)}</p>
-                  </div>
-                </Link>
-              ))
+                <p className="font-semibold text-lg mt-3">Everyone has paid</p>
+                <p className="text-muted-foreground">No fees due this week.</p>
+              </div>
             ) : (
-              <p className="text-ink-400 text-center py-10 text-sm">Nothing due — you're all caught up.</p>
+              <div className="space-y-3">
+                {due.map((m) => (
+                  <DueCard key={m.id} member={m} gymName={user?.gymName} />
+                ))}
+              </div>
             )}
-          </div>
-        </div>
+          </section>
 
-        {/* Recent Payments */}
-        <div className="card animate-fade-up" style={{ animationDelay: '320ms' }}>
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-lg font-bold text-white">Recent Payments</h2>
-              <p className="text-sm text-ink-400">Latest transactions received</p>
-            </div>
-            <Link to="/payments" className="btn-ghost text-primary-400 hover:text-primary-300 hover:bg-primary-500/10 text-sm">
-              View All
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          <div className="space-y-1">
-            {stats?.recentPayments?.length > 0 ? (
-              stats.recentPayments.map((payment) => (
-                <div key={payment.id} className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-400 shrink-0">
-                      <IndianRupee size={17} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-white truncate">{payment.member.fullName}</p>
-                      <p className="text-sm text-ink-400">
-                        {format(new Date(payment.paymentDate), 'MMM dd, yyyy')}
+          {/* Money in */}
+          {payments.length > 0 && (
+            <section>
+              <SectionHeader title="Money received" to="/payments" />
+              <div className="surface divide-y divide-border/70 overflow-hidden">
+                {payments.map((p) => (
+                  <Link
+                    key={p.id}
+                    to={`/members/${p.member?.id}`}
+                    className="flex items-center gap-3 px-4 py-3.5 active:bg-accent transition-colors"
+                  >
+                    <span className="w-10 h-10 rounded-full bg-success/10 text-success flex items-center justify-center shrink-0">
+                      <ArrowDownLeft size={18} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold truncate">{p.member?.fullName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {format(new Date(p.paymentDate), 'd MMM')}
+                        {p.paymentMethod ? ` · ${formatPaymentMethod(p.paymentMethod)}` : ''}
                       </p>
                     </div>
-                  </div>
-                  <div className="text-right shrink-0 ml-3">
-                    <p className="font-bold text-white">
-                      {formatINR(payment.amount)}
-                    </p>
-                    <p className="text-xs text-ink-500 capitalize mt-0.5">{payment.paymentMethod}</p>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="text-ink-400 text-center py-10 text-sm">No payments recorded yet.</p>
-            )}
-          </div>
-        </div>
-      </div>
+                    <p className="font-bold tabular-nums text-success">+{formatINR(p.amount)}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 };
+
+const HeroStat = ({ to, icon: Icon, value, label, highlight }) => (
+  <Link
+    to={to}
+    className={cn(
+      'rounded-2xl px-3 py-3 bg-white/[0.07] ring-1 ring-inset ring-white/10 active:bg-white/15 transition-colors',
+      highlight && 'bg-primary-500/20 ring-primary-400/30'
+    )}
+  >
+    <Icon size={16} className={highlight ? 'text-primary-300' : 'text-white/50'} />
+    <p className="text-xl font-bold tabular-nums mt-1.5 leading-none">{value}</p>
+    <p className="text-xs text-white/60 mt-1">{label}</p>
+  </Link>
+);
+
+const shortcutTones = {
+  primary: 'bg-primary/10 text-primary',
+  sky: 'bg-sky-500/10 text-sky-600'
+};
+
+const Shortcut = ({ to, icon: Icon, label, tone }) => (
+  <Link to={to} className="surface flex items-center gap-3 p-3.5 active:scale-[0.98] transition-transform">
+    <span className={cn('w-11 h-11 rounded-2xl flex items-center justify-center shrink-0', shortcutTones[tone])}>
+      <Icon size={21} />
+    </span>
+    <span className="font-semibold leading-tight">{label}</span>
+  </Link>
+);
+
+const SectionHeader = ({ title, subtitle, to }) => (
+  <div className="flex items-end justify-between gap-3 mb-3">
+    <div>
+      <h2 className="section-title">{title}</h2>
+      {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+    </div>
+    {to && (
+      <Link to={to} className="text-sm font-semibold text-primary flex items-center shrink-0">
+        See all <ChevronRight size={16} />
+      </Link>
+    )}
+  </div>
+);
+
+const SetupStep = ({ n, icon: Icon, title, desc, onClick }) => (
+  <button
+    onClick={onClick}
+    className="w-full flex items-center gap-4 p-4 rounded-2xl bg-secondary text-left active:scale-[0.99] transition-transform"
+  >
+    <span className="relative flex items-center justify-center w-12 h-12 rounded-xl bg-card text-primary shrink-0">
+      <Icon size={22} />
+      <span className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
+        {n}
+      </span>
+    </span>
+    <span className="flex-1 min-w-0">
+      <span className="block font-semibold">{title}</span>
+      <span className="block text-sm text-muted-foreground">{desc}</span>
+    </span>
+    <ChevronRight size={20} className="text-muted-foreground shrink-0" />
+  </button>
+);
+
+const HomeSkeleton = () => (
+  <div className="max-w-2xl mx-auto space-y-7">
+    <div className="space-y-2">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-8 w-56" />
+    </div>
+    <Skeleton className="h-48 rounded-3xl" />
+    <div className="grid grid-cols-2 gap-3">
+      <Skeleton className="h-[4.5rem] rounded-3xl" />
+      <Skeleton className="h-[4.5rem] rounded-3xl" />
+    </div>
+    {[0, 1].map((i) => (
+      <Skeleton key={i} className="h-36 rounded-3xl" />
+    ))}
+  </div>
+);
 
 export default Dashboard;

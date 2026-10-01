@@ -76,8 +76,8 @@ export const EditMemberModal = ({ member, onClose, onSuccess }) => {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel max-w-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">Edit Member</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">Edit Member</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -88,11 +88,11 @@ export const EditMemberModal = ({ member, onClose, onSuccess }) => {
                 <img
                   src={photoPreview}
                   alt="Preview"
-                  className="w-24 h-24 rounded-full object-cover ring-4 ring-white/5"
+                  className="w-24 h-24 rounded-full object-cover ring-4 ring-border"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center ring-4 ring-white/5">
-                  <User className="text-ink-500" size={30} />
+                <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center ring-4 ring-border">
+                  <User className="text-muted-foreground" size={30} />
                 </div>
               )}
               <input
@@ -125,7 +125,7 @@ export const EditMemberModal = ({ member, onClose, onSuccess }) => {
             <div>
               <label className="label">Phone Number *</label>
               <div className="flex">
-                <span className="input rounded-r-none border-r-0 !w-16 shrink-0 flex items-center justify-center text-ink-400">
+                <span className="input rounded-r-none border-r-0 !w-16 shrink-0 flex items-center justify-center text-muted-foreground">
                   +91
                 </span>
                 <input
@@ -265,8 +265,8 @@ export const MembershipModal = ({ memberId, membership, onClose, onSuccess }) =>
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">{isEdit ? 'Edit Membership' : 'Add Membership'}</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">{isEdit ? 'Edit Membership' : 'Add Membership'}</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -407,8 +407,8 @@ export const PaymentModal = ({ memberId, payment, onClose, onSuccess }) => {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">{isEdit ? 'Edit Payment' : 'Record Payment'}</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">{isEdit ? 'Edit Payment' : 'Record Payment'}</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -509,8 +509,8 @@ export const AttendanceModal = ({ record, onClose, onSuccess }) => {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">Edit Attendance</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">Edit Attendance</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -533,7 +533,7 @@ export const AttendanceModal = ({ record, onClose, onSuccess }) => {
               value={formData.checkOutTime}
               onChange={(e) => setFormData({ ...formData, checkOutTime: e.target.value })}
             />
-            <p className="text-xs text-ink-500 mt-1.5">Leave blank if the member hasn't checked out.</p>
+            <p className="text-xs text-muted-foreground mt-1.5">Leave blank if the member hasn't checked out.</p>
           </div>
           <div className="flex gap-2 pt-1">
             <button type="submit" disabled={loading} className="flex-1 btn-primary">

@@ -70,7 +70,7 @@ const AdminGymDetail = () => {
         <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-white tracking-tight">{gym.gymName}</h1>
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">{gym.gymName}</h1>
               <span className={
                 isPending ? 'badge-warning'
                 : (isRejected || isSuspended || isExpired) ? 'badge-danger'
@@ -80,25 +80,25 @@ const AdminGymDetail = () => {
                 {isPending ? 'Pending' : isRejected ? 'Rejected' : isSuspended ? 'Suspended' : isExpired ? 'Expired' : gym.licenseStatus === 'trial' ? 'Trial' : 'Active'}
               </span>
             </div>
-            <p className="text-ink-400 mt-1">Owned by {gym.fullName}</p>
+            <p className="text-muted-foreground mt-1">Owned by {gym.fullName}</p>
 
             <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="flex items-center text-sm text-ink-300">
-                <Mail size={16} className="mr-2.5 text-ink-500" />
+              <div className="flex items-center text-sm text-foreground/80">
+                <Mail size={16} className="mr-2.5 text-muted-foreground" />
                 {gym.email}
               </div>
-              <div className="flex items-center text-sm text-ink-300">
-                <Phone size={16} className="mr-2.5 text-ink-500" />
+              <div className="flex items-center text-sm text-foreground/80">
+                <Phone size={16} className="mr-2.5 text-muted-foreground" />
                 {gym.phoneNumber}
               </div>
               {gym.gymAddress && (
-                <div className="flex items-center text-sm text-ink-300">
-                  <MapPin size={16} className="mr-2.5 text-ink-500" />
+                <div className="flex items-center text-sm text-foreground/80">
+                  <MapPin size={16} className="mr-2.5 text-muted-foreground" />
                   {gym.gymAddress}
                 </div>
               )}
-              <div className="flex items-center text-sm text-ink-300">
-                <Calendar size={16} className="mr-2.5 text-ink-500" />
+              <div className="flex items-center text-sm text-foreground/80">
+                <Calendar size={16} className="mr-2.5 text-muted-foreground" />
                 Joined {format(new Date(gym.createdAt), 'MMM dd, yyyy')}
               </div>
             </div>
@@ -108,31 +108,31 @@ const AdminGymDetail = () => {
 
       {/* License Management */}
       <div className="card">
-        <h2 className="text-lg font-bold text-white mb-5">License</h2>
-        <div className="p-5 bg-black/30 border border-white/10 rounded-2xl mb-5">
+        <h2 className="text-lg font-bold text-foreground mb-5">License</h2>
+        <div className="p-5 bg-muted/50 border border-border rounded-2xl mb-5">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Plan</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Plan</p>
                 <button
                   onClick={() => setShowPricingModal(true)}
-                  className="text-ink-500 hover:text-white transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                   title="Edit pricing"
                 >
                   <Pencil size={12} />
                 </button>
               </div>
-              <p className="font-bold text-white mt-1.5">{gym.licensePlan} — {formatINR(gym.licenseAmount)}</p>
+              <p className="font-bold text-foreground mt-1.5">{gym.licensePlan} — {formatINR(gym.licenseAmount)}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Expires</p>
-              <p className="font-bold text-white mt-1.5">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Expires</p>
+              <p className="font-bold text-foreground mt-1.5">
                 {gym.licenseExpiresAt ? format(new Date(gym.licenseExpiresAt), 'MMM dd, yyyy') : 'Not set'}
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-ink-500 uppercase tracking-wide">Lifetime Paid</p>
-              <p className="font-bold text-primary-400 mt-1.5">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lifetime Paid</p>
+              <p className="font-bold text-primary mt-1.5">
                 {formatINR(gym.licensePayments.reduce((s, p) => s + parseFloat(p.amount), 0))}
               </p>
             </div>
@@ -182,7 +182,7 @@ const AdminGymDetail = () => {
         {/* Members */}
         <div className="card">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-white">Members</h2>
+            <h2 className="text-lg font-bold text-foreground">Members</h2>
             <div className="flex items-center gap-2">
               <span className="badge-neutral">{gym.members.length}</span>
               <button
@@ -200,7 +200,7 @@ const AdminGymDetail = () => {
                 <Link
                   key={m.id}
                   to={`/admin/members/${m.id}`}
-                  className="flex items-center gap-3 p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors"
+                  className="flex items-center gap-3 p-3 -mx-3 rounded-xl hover:bg-accent transition-colors"
                 >
                   {m.photoUrl ? (
                     <img src={m.photoUrl} alt={m.fullName} className="w-9 h-9 rounded-full object-cover shrink-0" />
@@ -208,19 +208,19 @@ const AdminGymDetail = () => {
                     <div className="avatar-fallback w-9 h-9 text-xs">{m.fullName.charAt(0)}</div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-white text-sm truncate">{m.fullName}</p>
-                    <p className="text-xs text-ink-500">{m.membershipId}</p>
+                    <p className="font-medium text-foreground text-sm truncate">{m.fullName}</p>
+                    <p className="text-xs text-muted-foreground">{m.membershipId}</p>
                   </div>
                   <span className={m.isActive ? 'badge-success' : 'badge-neutral'}>
                     {m.isActive ? 'Active' : 'Inactive'}
                   </span>
-                  <ChevronRight size={15} className="text-ink-600 shrink-0" />
+                  <ChevronRight size={15} className="text-muted-foreground/70 shrink-0" />
                 </Link>
               ))
             ) : (
               <div className="text-center py-10">
-                <Users className="mx-auto text-ink-600 mb-2" size={24} />
-                <p className="text-ink-400 text-sm">No members yet</p>
+                <Users className="mx-auto text-muted-foreground/70 mb-2" size={24} />
+                <p className="text-muted-foreground text-sm">No members yet</p>
               </div>
             )}
           </div>
@@ -228,27 +228,27 @@ const AdminGymDetail = () => {
 
         {/* Payment History */}
         <div className="card">
-          <h2 className="text-lg font-bold text-white mb-5">License Payment History</h2>
+          <h2 className="text-lg font-bold text-foreground mb-5">License Payment History</h2>
           <div className="space-y-1">
             {gym.licensePayments.length > 0 ? (
               gym.licensePayments.map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-white/5 transition-colors">
+                <div key={p.id} className="flex items-center justify-between p-3 -mx-3 rounded-xl hover:bg-accent transition-colors">
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-400 shrink-0">
+                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-success/10 text-success shrink-0">
                       <Receipt size={15} />
                     </div>
                     <div>
-                      <p className="font-medium text-white text-sm">{formatINR(p.amount)}</p>
-                      <p className="text-xs text-ink-500">{format(new Date(p.paidAt), 'MMM dd, yyyy hh:mm a')}</p>
+                      <p className="font-medium text-foreground text-sm">{formatINR(p.amount)}</p>
+                      <p className="text-xs text-muted-foreground">{format(new Date(p.paidAt), 'MMM dd, yyyy hh:mm a')}</p>
                     </div>
                   </div>
-                  <span className="text-xs text-ink-400">{p.periodDays} days</span>
+                  <span className="text-xs text-muted-foreground">{p.periodDays} days</span>
                 </div>
               ))
             ) : (
               <div className="text-center py-10">
-                <Receipt className="mx-auto text-ink-600 mb-2" size={24} />
-                <p className="text-ink-400 text-sm">No payments recorded yet</p>
+                <Receipt className="mx-auto text-muted-foreground/70 mb-2" size={24} />
+                <p className="text-muted-foreground text-sm">No payments recorded yet</p>
               </div>
             )}
           </div>
@@ -300,8 +300,8 @@ const PricingModal = ({ gym, onClose, onSuccess }) => {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">Edit Pricing</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">Edit Pricing</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -327,7 +327,7 @@ const PricingModal = ({ gym, onClose, onSuccess }) => {
               onChange={(e) => setLicenseAmount(e.target.value)}
               required
             />
-            <p className="text-xs text-ink-500 mt-1.5">
+            <p className="text-xs text-muted-foreground mt-1.5">
               Applies from this gym's next renewal — it does not change their current expiry date.
             </p>
           </div>
@@ -386,8 +386,8 @@ const AddMemberModal = ({ gymOwnerId, onClose, onSuccess }) => {
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-bold text-white">Add Member</h3>
-          <button onClick={onClose} className="text-ink-500 hover:text-white transition-colors">
+          <h3 className="text-lg font-bold text-foreground">Add Member</h3>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -405,7 +405,7 @@ const AddMemberModal = ({ gymOwnerId, onClose, onSuccess }) => {
           <div>
             <label className="label">Phone Number *</label>
             <div className="flex">
-              <span className="input rounded-r-none border-r-0 !w-16 shrink-0 flex items-center justify-center text-ink-400">
+              <span className="input rounded-r-none border-r-0 !w-16 shrink-0 flex items-center justify-center text-muted-foreground">
                 +91
               </span>
               <input

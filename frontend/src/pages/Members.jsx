@@ -1,222 +1,280 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Users, Phone, Mail, MapPin, Activity, Download } from 'lucide-react';
+import { Search, X, Phone, MapPin, UserPlus, Download, RefreshCw, SearchX } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import { downloadCSV } from '../utils/csv';
-import { digitsOnly, formatPhoneDisplay } from '../utils/phone';
+import { digitsOnly } from '../utils/phone';
+import { getMemberStatus } from '@/lib/memberStatus';
+import { callLink } from '@/lib/contact';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import MemberAvatar from '../components/MemberAvatar';
+
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'due', label: 'Due soon' },
+  { key: 'expired', label: 'Expired' },
+  { key: 'active', label: 'Active' },
+  { key: 'inactive', label: 'Inactive' }
+];
+
+const statusText = {
+  success: 'text-success',
+  warning: 'text-warning',
+  danger: 'text-destructive',
+  neutral: 'text-muted-foreground'
+};
 
 const Members = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    fetchMembers();
-  }, [statusFilter]);
-
-  const fetchMembers = async () => {
+  const load = async () => {
+    setLoading(true);
+    setFailed(false);
     try {
-      const params = {};
-      if (statusFilter !== 'all') params.status = statusFilter;
-
-      const response = await axios.get('/api/members', { params });
-      setMembers(response.data.members);
-    } catch (error) {
-      toast.error('Failed to fetch members');
+      const res = await axios.get('/api/members');
+      setMembers(res.data.members);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const searchDigits = digitsOnly(searchTerm);
-  const filteredMembers = members.filter(member => {
-    const term = searchTerm.toLowerCase().trim();
+  useEffect(() => {
+    load();
+  }, []);
+
+  // Work out every member's status once; filters, counts and rows all reuse it.
+  const withStatus = useMemo(
+    () => members.map((m) => ({ ...m, status: getMemberStatus(m) })),
+    [members]
+  );
+
+  const counts = useMemo(() => {
+    const c = { all: withStatus.length };
+    withStatus.forEach((m) => {
+      c[m.status.key] = (c[m.status.key] || 0) + 1;
+    });
+    return c;
+  }, [withStatus]);
+
+  const term = search.toLowerCase().trim();
+  const termDigits = digitsOnly(search);
+
+  const visible = withStatus.filter((m) => {
+    if (filter !== 'all' && m.status.key !== filter) return false;
+    if (!term) return true;
     return (
-      member.fullName.toLowerCase().includes(term) ||
-      member.membershipId.toLowerCase().includes(term) ||
-      (member.address || '').toLowerCase().includes(term) ||
-      (searchDigits.length > 0 && digitsOnly(member.phoneNumber).includes(searchDigits))
+      m.fullName.toLowerCase().includes(term) ||
+      (m.address || '').toLowerCase().includes(term) ||
+      m.membershipId.toLowerCase().includes(term) ||
+      (termDigits.length >= 3 && digitsOnly(m.phoneNumber).includes(termDigits))
     );
   });
 
   const handleExport = () => {
     downloadCSV(
       `members-${format(new Date(), 'yyyy-MM-dd')}.csv`,
-      ['Name', 'Membership ID', 'Phone', 'Email', 'Status', 'Plan', 'Expires', 'Total Visits'],
-      filteredMembers.map((m) => [
+      ['Name', 'Membership ID', 'Phone', 'Email', 'Address', 'Status', 'Plan', 'Expires', 'Total Visits'],
+      visible.map((m) => [
         m.fullName,
         m.membershipId,
         m.phoneNumber,
         m.email || '',
-        m.isActive ? 'Active' : 'Inactive',
+        m.address || '',
+        m.status.label,
         m.memberships[0]?.planName || '',
         m.memberships[0] ? format(new Date(m.memberships[0].endDate), 'yyyy-MM-dd') : '',
         m._count?.attendance || 0
       ])
     );
-    toast.success('Members exported');
+    toast.success('Members list downloaded');
   };
 
-  if (loading) {
-    return <div className="flex justify-center items-center h-64">
-      <div className="spinner w-12 h-12"></div>
-    </div>;
+  if (failed) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-lg font-semibold">Couldn’t load members</p>
+        <p className="text-muted-foreground mt-1 mb-6">Check your internet and try again.</p>
+        <Button onClick={load}>
+          <RefreshCw /> Try again
+        </Button>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="max-w-2xl mx-auto">
+      <div className="flex items-center justify-between gap-3 mb-3">
         <div>
-          <h1 className="page-title">Members</h1>
-          <p className="page-subtitle">Manage your gym members</p>
+          <h1 className="text-2xl font-bold">Members</h1>
+          {!loading && (
+            <p className="text-muted-foreground">
+              {counts.all} {counts.all === 1 ? 'person' : 'people'}
+            </p>
+          )}
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button onClick={handleExport} className="btn-secondary" disabled={filteredMembers.length === 0}>
-            <Download size={18} />
-            <span>Export CSV</span>
-          </button>
-          <Link to="/members/add" className="btn-primary">
-            <Plus size={18} />
-            <span>Add Member</span>
-          </Link>
-        </div>
+        {!loading && visible.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={handleExport} className="text-muted-foreground">
+            <Download /> Download
+          </Button>
+        )}
       </div>
 
-      {/* Filters */}
-      <div className="card !p-4">
-        <div className="flex flex-col md:flex-row gap-3">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-500" size={18} />
-            <input
-              type="text"
-              placeholder="Search by name, ID, phone, or address..."
-              className="input pl-10"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input md:w-48"
-          >
-            <option value="all">All Members</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+      {/* Search + filters stay pinned while scrolling */}
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-0 z-20 -mx-4 px-4 pt-1 pb-3 bg-background/95 backdrop-blur sm:-mx-6 sm:px-6 md:mx-0 md:px-0">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={20} />
+          <Input
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder="Search name, phone or area"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-14 pl-12 pr-12 text-[1.05rem] rounded-2xl [&::-webkit-search-cancel-button]:hidden"
+          />
+          {search && (
+            <button
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-full text-muted-foreground active:bg-accent"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
-      </div>
 
-      {/* Members Grid */}
-      {filteredMembers.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredMembers.map((member, index) => {
-            const latestMembership = member.memberships[0];
-            const isExpiringSoon = latestMembership &&
-              new Date(latestMembership.endDate) <= new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
+        <div className="flex gap-2 mt-3 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {FILTERS.map((f) => {
+            const n = f.key === 'all' ? counts.all : counts[f.key] || 0;
+            if (f.key !== 'all' && f.key !== filter && n === 0) return null;
+            const selected = filter === f.key;
             return (
-              <Link
-                key={member.id}
-                to={`/members/${member.id}`}
-                className="card card-hover animate-fade-up"
-                style={{ animationDelay: `${Math.min(index, 10) * 40}ms` }}
+              <button
+                key={f.key}
+                onClick={() => setFilter(f.key)}
+                className={cn(
+                  'shrink-0 h-10 px-4 rounded-full border text-sm font-semibold transition-colors',
+                  selected
+                    ? 'bg-foreground text-background border-foreground'
+                    : 'bg-card text-foreground active:bg-accent'
+                )}
               >
-                <div className="flex items-start gap-4">
-                  {member.photoUrl ? (
-                    <img
-                      src={member.photoUrl}
-                      alt={member.fullName}
-                      className="w-14 h-14 rounded-full object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="avatar-fallback w-14 h-14 text-lg shrink-0">
-                      {member.fullName.charAt(0)}
-                    </div>
-                  )}
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-white truncate">{member.fullName}</h3>
-                        <p className="text-sm text-ink-400">{member.membershipId}</p>
-                      </div>
-                      <span className={member.isActive ? 'badge-success shrink-0' : 'badge-neutral shrink-0'}>
-                        {member.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-
-                    {member.address && (
-                      <div className="mt-2 flex items-start gap-2 text-sm text-ink-200">
-                        <MapPin size={13} className="mt-0.5 text-ink-500 shrink-0" />
-                        <span className="break-words">{member.address}</span>
-                      </div>
-                    )}
-
-                    <div className="mt-3 space-y-1.5">
-                      {member.phoneNumber && (
-                        <div className="flex items-center text-sm text-ink-400">
-                          <Phone size={13} className="mr-2 text-ink-500" />
-                          {formatPhoneDisplay(member.phoneNumber)}
-                        </div>
-                      )}
-                      {member.email && (
-                        <div className="flex items-center text-sm text-ink-400 truncate">
-                          <Mail size={13} className="mr-2 text-ink-500 shrink-0" />
-                          <span className="truncate">{member.email}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {latestMembership && (
-                      <div className={`mt-3 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-                        isExpiringSoon
-                          ? 'bg-amber-500/15 text-amber-400'
-                          : 'bg-white/5 text-ink-300'
-                      }`}>
-                        {latestMembership.planName} · Expires {format(new Date(latestMembership.endDate), 'MMM dd, yyyy')}
-                      </div>
-                    )}
-
-                    <div className="mt-3 flex items-center justify-between text-sm pt-3 border-t border-white/10">
-                      <span className="text-ink-400 flex items-center gap-1.5">
-                        <Activity size={13} />
-                        Attendance
-                      </span>
-                      <span className="font-semibold text-white">{member._count?.attendance || 0} visits</span>
-                    </div>
-                  </div>
-                </div>
-              </Link>
+                {f.label}
+                {!loading && <span className={cn('ml-1.5', selected ? 'opacity-70' : 'text-muted-foreground')}>{n}</span>}
+              </button>
             );
           })}
         </div>
-      ) : (
-        <div className="card text-center py-16">
-          <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
-            <Users className="text-ink-500" size={26} />
-          </div>
-          <h3 className="text-lg font-semibold text-white mb-1">No Members Found</h3>
-          <p className="text-ink-400 mb-5">
-            {searchTerm
-              ? 'Try adjusting your search criteria'
-              : 'Get started by adding your first member'}
-          </p>
-          {!searchTerm && (
-            <Link to="/members/add" className="btn-primary inline-flex">
-              <Plus size={18} />
-              <span>Add First Member</span>
-            </Link>
-          )}
+      </div>
+
+      {loading ? (
+        <div className="space-y-3 mt-1">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24 rounded-3xl" />
+          ))}
         </div>
+      ) : counts.all === 0 ? (
+        <EmptyState
+          icon={UserPlus}
+          title="No members yet"
+          text="Add your first member to get started."
+          action={
+            <Button asChild size="lg">
+              <Link to="/members/add">
+                <UserPlus /> Add member
+              </Link>
+            </Button>
+          }
+        />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title="Nobody found"
+          text={search ? `No one matches “${search}”.` : 'No members in this list.'}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSearch('');
+                setFilter('all');
+              }}
+            >
+              Show everyone
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="space-y-3 mt-1">
+          {visible.map((m) => (
+            <MemberRow key={m.id} member={m} />
+          ))}
+        </ul>
       )}
     </div>
   );
 };
+
+const MemberRow = ({ member }) => {
+  const { status } = member;
+  const tel = callLink(member.phoneNumber);
+
+  return (
+    <li className="surface flex items-center">
+      <Link to={`/members/${member.id}`} className="flex-1 min-w-0 flex items-center gap-3 p-4 pr-2 active:opacity-70">
+        <MemberAvatar member={member} className="w-14 h-14 text-lg" />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-[1.05rem] truncate">{member.fullName}</p>
+            {status.key !== 'active' && (
+              <Badge variant={status.tone} className="shrink-0">
+                {status.label}
+              </Badge>
+            )}
+          </div>
+          {member.address && (
+            <p className="flex items-start gap-1 text-[0.95rem] text-foreground/80 mt-0.5">
+              <MapPin size={15} className="mt-[3px] shrink-0 text-muted-foreground" />
+              <span className="line-clamp-2 break-words">{member.address}</span>
+            </p>
+          )}
+          <p className={cn('text-sm font-medium mt-0.5', statusText[status.tone])}>{status.detail}</p>
+        </div>
+      </Link>
+      {tel && (
+        <a
+          href={tel}
+          aria-label={`Call ${member.fullName}`}
+          className="mr-3 w-12 h-12 shrink-0 rounded-full bg-success/10 text-success flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <Phone size={20} />
+        </a>
+      )}
+    </li>
+  );
+};
+
+const EmptyState = ({ icon: Icon, title, text, action }) => (
+  <div className="surface p-8 text-center mt-1">
+    <div className="w-14 h-14 mx-auto rounded-2xl bg-muted text-muted-foreground flex items-center justify-center">
+      <Icon size={26} />
+    </div>
+    <p className="font-semibold text-lg mt-3">{title}</p>
+    <p className="text-muted-foreground mb-5">{text}</p>
+    {action}
+  </div>
+);
 
 export default Members;
