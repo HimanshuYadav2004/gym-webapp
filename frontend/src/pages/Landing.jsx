@@ -1,7 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Users, IndianRupee, QrCode, MessageCircle, Check, ArrowRight, Smartphone } from 'lucide-react';
+import { Users, IndianRupee, QrCode, MessageCircle, Check, ArrowRight, Smartphone, Phone, Plus } from 'lucide-react';
 import { BrandMark } from '../components/AuthLayout';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { PhotoBackdrop, PhotoCard } from '../components/Photo';
+
+// Real facts about the product, set as the big red numbers (no invented member counts).
+const facts = [
+  { value: '₹999', label: 'a month per gym' },
+  { value: '14', label: 'day free trial' },
+  { value: '3', label: 'steps to add a member' },
+  { value: '1', label: 'tap to send a reminder' }
+];
 
 const features = [
   {
@@ -26,74 +36,108 @@ const features = [
   }
 ];
 
-const steps = ['Register your gym', 'Add your members', 'Open GymKhata every morning'];
+const steps = [
+  { title: 'Register your gym', text: 'Gym name, your phone and a password. We check every new gym before it goes live.' },
+  { title: 'Add your members', text: 'Type them in as they come, or send us your register and we bring it in for you.' },
+  { title: 'Open it every morning', text: 'See who owes money, remind them on WhatsApp, and renew them at the desk.' }
+];
+
+const perks = [
+  'Unlimited members, fees and attendance',
+  'Fee reminders and receipts on WhatsApp',
+  'QR check-in with a printable poster',
+  'Running balance for every member: dues and advance',
+  'Works on any phone. Add it to your home screen'
+];
 
 const Landing = () => (
-  <div className="min-h-[100dvh] bg-background text-foreground">
+  <div className="min-h-[100dvh] text-foreground overflow-x-hidden">
     {/* Nav */}
-    <header className="sticky top-0 z-40 bg-background/90 backdrop-blur border-b border-border/70 pt-[env(safe-area-inset-top)]">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-background/75 backdrop-blur-xl border-b border-white/[0.06] pt-[env(safe-area-inset-top)]">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
         <BrandMark />
+        <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-muted-foreground">
+          <a href="#features" className="hover:text-foreground transition-colors">Features</a>
+          <a href="#how" className="hover:text-foreground transition-colors">How it works</a>
+          <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
+        </nav>
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
             <Link to="/login">Sign in</Link>
           </Button>
           <Button asChild size="sm" className="hidden sm:inline-flex">
-            <Link to="/register">Get started</Link>
+            <Link to="/register">Register your gym</Link>
           </Button>
         </div>
       </div>
     </header>
 
     {/* Hero */}
-    <section className="max-w-6xl mx-auto px-5 md:px-8 pt-12 md:pt-20 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-14 items-center">
-      <div>
-        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border text-sm font-medium text-muted-foreground">
-          <span className="w-2 h-2 rounded-full bg-success" />
-          Made for gyms in Chandigarh, Mohali &amp; Panchkula
-        </span>
-        <h1 className="text-[2.6rem] sm:text-6xl font-bold tracking-tight leading-[1.05] mt-6">
-          Run your gym
-          <br />
-          <span className="text-primary">from your phone.</span>
-        </h1>
-        <p className="text-lg text-muted-foreground mt-5 max-w-md leading-relaxed">
-          Members, fees and attendance in one app, so the paper register can go. If you can use WhatsApp, you can use GymKhata.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 mt-8">
-          <Button asChild size="lg">
-            <Link to="/register">
-              Register your gym <ArrowRight />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to="/login">I already have an account</Link>
-          </Button>
+    <section className="relative overflow-hidden border-b border-white/[0.06]">
+      <PhotoBackdrop src="/photos/hero.webp" mobileSrc="/photos/hero-m.webp" position="65% 40%" mobilePosition="50% 35%" />
+      <div className="streaks" />
+      <div className="relative max-w-6xl mx-auto px-5 md:px-8 pt-14 md:pt-24 pb-16 md:pb-24 grid lg:grid-cols-[1.15fr_0.85fr] gap-14 items-center">
+        <div>
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-sm font-medium text-foreground/80">
+            <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_10px_hsl(0_90%_55%)]" />
+            Made for gyms in Chandigarh, Mohali &amp; Panchkula
+          </span>
+          <h1 className="display-caps text-[2.9rem] sm:text-7xl mt-7">
+            <span className="text-primary">Run your gym</span>
+            <br />
+            from your phone
+          </h1>
+          <p className="text-lg text-foreground/70 mt-7 max-w-md leading-relaxed">
+            Members, fees and attendance in one app, so the paper register can go. If you can use WhatsApp, you can use GymKhata.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 mt-9">
+            <Button asChild size="lg" className="glow-red">
+              <Link to="/register">
+                Register your gym <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="bg-transparent border-white/15 hover:bg-white/[0.06]">
+              <Link to="/login">I already have an account</Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-muted-foreground">
-          {['Works on any phone', 'Add to home screen like an app', 'Each gym sees only its own members'].map((t) => (
-            <span key={t} className="flex items-center gap-2">
-              <Check size={16} className="text-success" strokeWidth={3} /> {t}
-            </span>
-          ))}
-        </div>
-      </div>
 
-      <PhonePreview />
+        <PhonePreview />
+      </div>
+    </section>
+
+    {/* Facts */}
+    <section className="max-w-6xl mx-auto px-5 md:px-8 py-14 grid grid-cols-2 md:grid-cols-4 gap-y-10 gap-x-6">
+      {facts.map((f) => (
+        <div key={f.label}>
+          <p className="display text-5xl md:text-6xl text-primary tabular-nums">{f.value}</p>
+          <p className="text-foreground/70 mt-3">{f.label}</p>
+        </div>
+      ))}
     </section>
 
     {/* Features */}
-    <section className="bg-card border-y border-border/70">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight max-w-xl">Fees, members and attendance, all from your phone.</h2>
-        <div className="grid sm:grid-cols-2 gap-4 mt-10">
+    <section id="features" className="border-y border-white/[0.06] bg-white/[0.015]">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28">
+        <div className="grid md:grid-cols-[0.8fr_1.2fr] gap-10 items-end">
+          <PhotoCard src="/photos/training.webp" position="50% 30%" className="aspect-[4/5] max-h-[440px] w-full" />
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">What you get</p>
+            <h2 className="display-caps text-4xl md:text-6xl mt-4 max-w-3xl">
+              Your front desk.
+              <br />
+              <span className="tone-2">On your phone.</span>
+            </h2>
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-4 mt-12">
           {features.map((f) => (
-            <div key={f.title} className="rounded-3xl bg-background p-6">
-              <span className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+            <div key={f.title} className="surface p-7 transition-colors hover:border-primary/40">
+              <span className="w-12 h-12 rounded-2xl bg-primary/15 text-primary flex items-center justify-center ring-1 ring-primary/25">
                 <f.icon size={22} />
               </span>
-              <h3 className="text-xl font-bold mt-5">{f.title}</h3>
-              <p className="text-muted-foreground mt-1.5 leading-relaxed">{f.text}</p>
+              <h3 className="text-xl font-bold mt-6">{f.title}</h3>
+              <p className="text-foreground/65 mt-2 leading-relaxed">{f.text}</p>
             </div>
           ))}
         </div>
@@ -101,34 +145,89 @@ const Landing = () => (
     </section>
 
     {/* How it works */}
-    <section className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
-      <div>
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Start today in three steps.</h2>
-        <ol className="mt-8 space-y-4">
-          {steps.map((s, i) => (
-            <li key={s} className="flex items-center gap-4">
-              <span className="w-10 h-10 rounded-full bg-ink-950 text-white font-bold flex items-center justify-center shrink-0">{i + 1}</span>
-              <span className="text-lg font-semibold">{s}</span>
-            </li>
-          ))}
-        </ol>
+    <section id="how" className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 grid lg:grid-cols-[0.9fr_1.1fr] gap-12 items-start">
+      <div className="lg:sticky lg:top-28">
+        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">How it works</p>
+        <h2 className="display-caps text-4xl md:text-6xl mt-4">
+          Three steps.
+          <br />
+          <span className="tone-2">Start today.</span>
+        </h2>
+        <div className="surface p-6 mt-10 flex gap-4 items-start max-w-md">
+          <Smartphone className="text-primary shrink-0 mt-0.5" size={24} />
+          <p className="text-foreground/75 leading-relaxed">
+            Open GymKhata in your phone’s browser, tap Share, then “Add to Home Screen”. It opens like any other app.
+          </p>
+        </div>
       </div>
-      <div className="rounded-3xl bg-ink-950 text-white p-8 relative overflow-hidden">
-        <div className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-primary-600/40 blur-3xl" />
-        <Smartphone className="relative text-primary-300" size={32} />
-        <p className="relative text-2xl font-bold mt-4">Keep it on your home screen</p>
-        <p className="relative text-white/70 mt-2 leading-relaxed">
-          Open GymKhata in your phone’s browser, tap Share, then “Add to Home Screen”. It opens like any other app.
-        </p>
+      <ol className="space-y-4">
+        {steps.map((s, i) => (
+          <li
+            key={s.title}
+            className={cn(
+              'rounded-3xl p-7 border flex gap-6 items-start',
+              i === 0 ? 'bg-primary border-primary text-white glow-red' : 'surface'
+            )}
+          >
+            <span className={cn('display text-5xl tabular-nums', i === 0 ? 'text-white' : 'text-primary')}>{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3 className="display-caps text-xl leading-tight">{s.title}</h3>
+              <p className={cn('mt-2 leading-relaxed', i === 0 ? 'text-white/85' : 'text-foreground/65')}>{s.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {/* Pricing */}
+    <section id="pricing" className="border-t border-white/[0.06]">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 grid lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">Pricing</p>
+          <h2 className="display-caps text-4xl md:text-6xl mt-4">
+            One plan.
+            <br />
+            <span className="tone-2">Everything in it.</span>
+          </h2>
+          <p className="text-lg text-foreground/70 mt-6 max-w-md">Try it free for 14 days after we approve your gym. No card needed to register.</p>
+        </div>
+        <div className="relative overflow-hidden rounded-[2rem] border border-primary/40 p-8 md:p-10 bg-[linear-gradient(160deg,hsl(0_80%_50%/0.16),hsl(0_0%_100%/0.02))] glow-red">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-foreground/70">GymKhata</p>
+          <p className="mt-4 flex items-end gap-2">
+            <span className="display text-6xl">₹999</span>
+            <span className="text-foreground/70 mb-1.5">/ month per gym</span>
+          </p>
+          <ul className="mt-8 space-y-3">
+            {perks.map((p) => (
+              <li key={p} className="flex items-start gap-3">
+                <span className="w-6 h-6 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                  <Check size={14} strokeWidth={3} />
+                </span>
+                {p}
+              </li>
+            ))}
+          </ul>
+          <Button asChild size="lg" className="w-full mt-9">
+            <Link to="/register">
+              Start your free trial <ArrowRight />
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
 
-    {/* CTA */}
-    <section className="max-w-6xl mx-auto px-5 md:px-8 pb-20">
-      <div className="surface p-8 md:p-12 text-center">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Stop chasing fees on paper</h2>
-        <p className="text-muted-foreground mt-3">Register your gym. We check every new gym before it goes live.</p>
-        <Button asChild size="lg" className="mt-8">
+    {/* Closing band */}
+    <section className="relative overflow-hidden border-t border-white/[0.06]">
+      <PhotoBackdrop src="/photos/interior.webp" mobileSrc="/photos/interior-m.webp" position="50% 60%" />
+      <div className="streaks opacity-70" />
+      <div className="relative max-w-6xl mx-auto px-5 md:px-8 py-20 md:py-28 text-center">
+        <h2 className="display-caps text-4xl md:text-6xl">
+          Stop chasing fees
+          <br />
+          <span className="text-primary">on paper</span>
+        </h2>
+        <p className="text-foreground/70 mt-6">Register your gym. We check every new gym before it goes live.</p>
+        <Button asChild size="lg" className="mt-9 glow-red">
           <Link to="/register">
             Register your gym <ArrowRight />
           </Link>
@@ -136,7 +235,7 @@ const Landing = () => (
       </div>
     </section>
 
-    <footer className="border-t border-border/70">
+    <footer className="border-t border-white/[0.06]">
       <div className="max-w-6xl mx-auto px-5 md:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <BrandMark />
         <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} GymKhata</p>
@@ -145,46 +244,75 @@ const Landing = () => (
   </div>
 );
 
-// A drawn (not screenshotted) phone showing the shape of the Home screen.
+// A drawn phone showing the real Home screen layout: the collection ring and a member who owes.
 const PhonePreview = () => (
-  <div className="relative mx-auto w-full max-w-[300px]" aria-hidden="true">
-    <div className="pointer-events-none absolute -inset-10 bg-primary-500/15 blur-3xl rounded-full" />
-    <div className="relative rounded-[2.5rem] bg-ink-950 p-2.5 shadow-2xl shadow-ink-950/30">
-      <div className="rounded-[2rem] bg-background overflow-hidden">
-        <div className="bg-ink-950 h-10" />
-        <div className="p-4 space-y-3">
-          <div className="h-3 w-20 rounded-full bg-muted" />
-          <div className="h-5 w-36 rounded-full bg-foreground/80" />
-          <div className="rounded-2xl bg-ink-950 p-4 space-y-3">
-            <div className="h-2.5 w-24 rounded-full bg-white/30" />
-            <div className="h-7 w-28 rounded-lg bg-white" />
-            <div className="grid grid-cols-3 gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className={`h-10 rounded-xl ${i === 2 ? 'bg-primary-500/40' : 'bg-white/10'}`} />
-              ))}
-            </div>
+  <div className="relative mx-auto w-full max-w-[310px]" aria-hidden="true">
+    <div className="pointer-events-none absolute -inset-12 bg-primary-600/25 blur-3xl rounded-full" />
+    <div className="relative rounded-[2.6rem] bg-[#111216] p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8),inset_0_0_0_2px_#2b2d34] rotate-[2deg]">
+      <div className="rounded-[2.1rem] overflow-hidden bg-[radial-gradient(120%_60%_at_85%_-5%,#3a1410,transparent_55%),#0c0c11] p-4 pt-9 space-y-3">
+        <p className="display-caps text-[1.15rem] leading-tight">
+          Good evening,
+          <br />
+          <span className="tone-2">Karan</span>
+        </p>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 flex items-center gap-3.5">
+          <svg viewBox="0 0 100 100" className="w-[72px] h-[72px] -rotate-90 shrink-0">
+            <defs>
+              <linearGradient id="preview-ember" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#ffb347" />
+                <stop offset="1" stopColor="#e0312a" />
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+            <circle cx="50" cy="50" r="42" fill="none" stroke="url(#preview-ember)" strokeWidth="10" strokeLinecap="round" strokeDasharray="263.9" strokeDashoffset="74" />
+          </svg>
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.14em] text-white/50">Collected in October</p>
+            <p className="display text-2xl mt-1">₹48,600</p>
+            <p className="text-[11px] text-white/60 mt-1">
+              <span className="text-primary-300 font-bold">₹19,400</span> still to collect
+            </p>
           </div>
-          {[0, 1].map((i) => (
-            <div key={i} className="rounded-2xl bg-card border p-3 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-primary/15" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-2.5 w-20 rounded-full bg-foreground/70" />
-                  <div className={`h-2 w-16 rounded-full ${i === 0 ? 'bg-destructive/50' : 'bg-warning/50'}`} />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <div className="h-6 rounded-lg bg-muted" />
-                <div className="h-6 rounded-lg bg-muted" />
-                <div className="h-6 rounded-lg bg-primary" />
-              </div>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            ['212', 'Members'],
+            ['38', 'Came today'],
+            ['14', 'Fees due']
+          ].map(([v, l], i) => (
+            <div key={l} className={cn('rounded-xl p-2.5 border', i === 2 ? 'bg-primary/20 border-primary/30' : 'bg-white/[0.04] border-white/[0.07]')}>
+              <p className={cn('display text-base', i === 2 && 'text-primary-300')}>{v}</p>
+              <p className="text-[9px] text-white/55 mt-1">{l}</p>
             </div>
           ))}
         </div>
-        <div className="border-t grid grid-cols-5 h-12 items-center px-2">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className={`mx-auto rounded-full ${i === 2 ? 'w-8 h-8 bg-primary' : 'w-5 h-5 bg-muted'}`} />
-          ))}
+        <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3 space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-500 to-primary-800 grid place-items-center text-xs font-bold">AV</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold">Aman Verma</p>
+              <p className="text-[11px] text-primary-300">Plan ended 2 days ago</p>
+            </div>
+            <p className="display text-sm">₹1,500</p>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <span className="h-8 rounded-lg bg-white/[0.07] flex items-center justify-center gap-1">
+              <Phone size={12} /> Call
+            </span>
+            <span className="h-8 rounded-lg bg-white/[0.07] flex items-center justify-center gap-1">
+              <MessageCircle size={12} /> Remind
+            </span>
+            <span className="h-8 rounded-lg bg-primary flex items-center justify-center">Renew</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-around pt-1 pb-1 text-white/40">
+          <span className="w-5 h-5 rounded-md bg-white/15" />
+          <span className="w-5 h-5 rounded-md bg-white/15" />
+          <span className="w-10 h-10 -mt-3 rounded-2xl bg-primary grid place-items-center text-white">
+            <Plus size={18} strokeWidth={3} />
+          </span>
+          <span className="w-5 h-5 rounded-md bg-white/15" />
+          <span className="w-5 h-5 rounded-md bg-white/15" />
         </div>
       </div>
     </div>

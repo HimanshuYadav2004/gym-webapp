@@ -2,32 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn/ui design tokens (HSL channels) — one light theme for the whole app. */
+/* GymKhata "Night Shift": one dark theme. Near-black canvas, crimson light,
+   white type with grey second lines. Tokens are HSL channels for shadcn/ui. */
 @layer base {
   :root {
-    --background: 220 20% 97%;
-    --foreground: 222 25% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 25% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 25% 10%;
-    --primary: 0 72% 51%;
+    --background: 240 12% 4%;
+    --foreground: 30 12% 95%;
+    --card: 240 9% 8%;
+    --card-foreground: 30 12% 95%;
+    --popover: 240 9% 9%;
+    --popover-foreground: 30 12% 95%;
+    --primary: 0 78% 54%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 93%;
-    --secondary-foreground: 222 25% 10%;
-    --muted: 220 14% 93%;
-    --muted-foreground: 220 9% 40%;
-    --accent: 220 14% 93%;
-    --accent-foreground: 222 25% 10%;
-    --destructive: 0 72% 51%;
+    --secondary: 240 6% 14%;
+    --secondary-foreground: 30 12% 95%;
+    --muted: 240 6% 13%;
+    --muted-foreground: 240 5% 64%;
+    --accent: 240 6% 16%;
+    --accent-foreground: 30 12% 95%;
+    --destructive: 0 84% 63%;
     --destructive-foreground: 0 0% 100%;
-    --success: 152 69% 31%;
-    --success-foreground: 0 0% 100%;
-    --warning: 32 95% 44%;
-    --warning-foreground: 0 0% 100%;
-    --border: 220 13% 88%;
-    --input: 220 13% 82%;
-    --ring: 0 72% 51%;
+    --success: 152 62% 52%;
+    --success-foreground: 240 12% 4%;
+    --warning: 38 95% 60%;
+    --warning-foreground: 240 12% 4%;
+    --border: 240 6% 16%;
+    --input: 240 6% 22%;
+    --ring: 0 78% 54%;
+    color-scheme: dark;
   }
 
   * {
@@ -35,7 +37,12 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    /* A faint crimson glow in the top corner, like the light over a lifting platform. */
+    background:
+      radial-gradient(70rem 40rem at 110% -10%, hsl(0 85% 45% / 0.16), transparent 60%),
+      hsl(var(--background));
+    background-attachment: fixed;
     font-feature-settings: 'ss01' 1, 'cv01' 1;
     -webkit-tap-highlight-color: transparent;
   }
@@ -63,9 +70,61 @@
 }
 
 @layer components {
-  /* The one card style every screen uses: white, soft lift, hairline edge. */
+  /* The one card style every screen uses: smoked glass with a hairline edge. */
   .surface {
-    @apply bg-card text-card-foreground rounded-3xl border border-border/70 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_2px_8px_-2px_rgb(16_24_40/0.06)];
+    @apply text-card-foreground rounded-3xl border border-white/[0.07];
+    background: linear-gradient(160deg, hsl(0 0% 100% / 0.045), hsl(0 0% 100% / 0.015)), hsl(var(--card));
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04);
+  }
+
+  /* Heavy extended capitals for headlines and big numbers. */
+  .display {
+    font-family: "Archivo", "Manrope", ui-sans-serif, system-ui, sans-serif;
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+  }
+  .display-caps {
+    @apply display uppercase;
+  }
+  /* Second line of a two-tone headline. */
+  .tone-2 {
+    color: hsl(var(--muted-foreground) / 0.75);
+  }
+
+  /* Crimson glow behind a hero element. */
+  .glow-red {
+    box-shadow: 0 0 0 1px hsl(0 80% 55% / 0.25), 0 18px 50px -18px hsl(0 85% 50% / 0.65);
+  }
+
+  /* Diagonal light streaks: drawn, not photographed. Put inside a relative, overflow-hidden box. */
+  .streaks {
+    @apply pointer-events-none absolute inset-0;
+    background:
+      radial-gradient(40rem 22rem at 78% 30%, hsl(0 90% 48% / 0.45), transparent 65%),
+      radial-gradient(28rem 18rem at 15% 90%, hsl(8 90% 50% / 0.18), transparent 70%);
+  }
+  .streaks::before,
+  .streaks::after {
+    content: "";
+    position: absolute;
+    left: -20%;
+    right: -20%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, hsl(0 100% 70% / 0.9) 45%, hsl(20 100% 85%) 50%, hsl(0 100% 70% / 0.9) 55%, transparent);
+    filter: drop-shadow(0 0 6px hsl(0 100% 60%)) drop-shadow(0 0 18px hsl(0 100% 50% / 0.8));
+    transform: rotate(-9deg);
+  }
+  .streaks::before {
+    top: 58%;
+    opacity: 0.85;
+  }
+  .streaks::after {
+    top: 66%;
+    opacity: 0.45;
+    height: 1px;
+    transform: rotate(-11deg);
   }
 
   .section-title {
@@ -110,7 +169,7 @@
   }
 
   .page-title {
-    @apply text-2xl md:text-3xl font-bold tracking-tight text-foreground;
+    @apply display-caps text-2xl md:text-3xl text-foreground;
   }
 
   .page-subtitle {
@@ -138,7 +197,7 @@
   }
 
   .badge-info {
-    @apply badge bg-sky-500/10 text-sky-700;
+    @apply badge bg-sky-400/15 text-sky-300;
   }
 
   .avatar-fallback {
@@ -196,4 +255,69 @@
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+/* Home's collection ring fills once when the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .ring-fill {
+    animation: ring-fill 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-len);
+  }
+}
+
+/* Stock photo backdrops (files in public/photos). Every photo gets the same
+   treatment so different shoots read as one: desaturated, darkened, washed
+   in crimson, and faded into the page at the bottom. If a file is missing,
+   the slot simply shows the dark background and light streaks. */
+.photo {
+  position: absolute;
+  inset: 0;
+  background-image: var(--photo-m, var(--photo));
+  background-size: cover;
+  background-position: var(--photo-pos-m, var(--photo-pos, center));
+  filter: grayscale(1) contrast(1.15) brightness(0.5);
+}
+@media (min-width: 768px) {
+  .photo {
+    background-image: var(--photo);
+    background-position: var(--photo-pos, center);
+  }
+  /* Wider screens put text beside the subject: darken the text side. */
+  .photo:not(.photo-card)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(90deg, hsl(var(--background) / 0.7) 0%, hsl(var(--background) / 0.35) 40%, transparent 65%);
+  }
+}
+/* Crimson wash from the top-left, then fade into the page so text below
+   the photo sits on plain background. */
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, hsl(0 90% 42% / 0.55), hsl(0 85% 30% / 0.15) 55%, transparent 80%),
+    linear-gradient(to bottom, hsl(var(--background) / 0.35) 0%, transparent 30%, transparent 55%, hsl(var(--background)) 100%);
+}
+/* Inside a framed card: keep the wash, end in a soft dark vignette instead of the page colour. */
+.photo-card {
+  filter: grayscale(1) contrast(1.2) brightness(0.68);
+}
+.photo-card::after {
+  background:
+    linear-gradient(140deg, hsl(0 90% 42% / 0.45), transparent 60%),
+    linear-gradient(to bottom, transparent 55%, hsl(240 12% 4% / 0.75) 100%);
+}
+.photo-tint {
+  position: absolute;
+  inset: 0;
+  background: hsl(0 85% 45%);
+  mix-blend-mode: multiply;
+  opacity: 0.2;
 }

@@ -8,7 +8,7 @@ const actionMeta = {
   'license.approve': { label: 'Approved gym', icon: CheckCircle2, className: 'text-success bg-success/10' },
   'license.reject': { label: 'Rejected gym', icon: XCircle, className: 'text-destructive bg-destructive/10' },
   'license.suspend': { label: 'Suspended licence', icon: PauseCircle, className: 'text-warning bg-warning/10' },
-  'license.activate': { label: 'Activated licence', icon: PlayCircle, className: 'text-sky-600 bg-sky-500/10' },
+  'license.activate': { label: 'Activated licence', icon: PlayCircle, className: 'text-sky-400 bg-sky-400/15' },
   'license.extend': { label: 'Extended licence', icon: CalendarPlus, className: 'text-primary bg-primary/10' }
 };
 

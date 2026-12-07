@@ -44,7 +44,7 @@ export const AuthProvider = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F7F5]">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="spinner w-12 h-12"></div>
       </div>
     );

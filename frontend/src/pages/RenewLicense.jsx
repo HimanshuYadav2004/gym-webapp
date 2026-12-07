@@ -135,7 +135,7 @@ const RenewLicense = () => {
 
             <div className="rounded-2xl bg-muted/60 p-5 my-6">
               <p className="text-sm font-semibold text-muted-foreground">{license?.licensePlan || 'Monthly'} plan</p>
-              <p className="text-4xl font-bold tracking-tight tabular-nums mt-1">{price}</p>
+              <p className="display text-[2.4rem] tabular-nums mt-2">{price}</p>
               <p className="text-sm text-muted-foreground">for 30 days</p>
             </div>
 

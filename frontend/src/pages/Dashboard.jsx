@@ -79,9 +79,14 @@ const Dashboard = () => {
       {/* Greeting */}
       <div>
         <p className="text-sm font-medium text-muted-foreground">{format(new Date(), 'EEEE, d MMMM')}</p>
-        <h1 className="text-[1.65rem] font-bold tracking-tight mt-0.5">
+        <h1 className="display-caps text-[1.9rem] mt-2">
           {greeting()}
-          {firstName && `, ${firstName}`}
+          {firstName && (
+            <>
+              ,<br />
+              <span className="tone-2">{firstName}</span>
+            </>
+          )}
         </h1>
       </div>
 
@@ -96,16 +101,20 @@ const Dashboard = () => {
         </section>
       ) : (
         <>
-          {/* Hero: this month's money + three quick numbers */}
-          <section className="relative overflow-hidden rounded-3xl bg-ink-950 text-white p-5 sm:p-6 shadow-lg shadow-ink-950/10">
-            <div className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-primary-600/40 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-20 -left-10 w-48 h-48 rounded-full bg-primary-500/10 blur-3xl" />
-
-            <Link to="/payments" className="relative block">
-              <p className="text-sm font-medium text-white/60">Collected in {format(new Date(), 'MMMM')}</p>
-              <p className="text-[2.5rem] leading-none font-bold tracking-tight tabular-nums mt-2">
-                {formatINR(stats.monthRevenue)}
-              </p>
+          {/* Hero: the month's collection as a ring (collected vs still to collect) */}
+          <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] p-5 sm:p-6 bg-[linear-gradient(160deg,hsl(0_0%_100%/0.06),hsl(0_0%_100%/0.015))]">
+            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-primary-600/35 blur-3xl" />
+            <Link to="/payments" className="relative flex items-center gap-5">
+              <CollectionRing collected={Number(stats.monthRevenue) || 0} pending={Number(stats.toCollectTotal) || 0} />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Collected in {format(new Date(), 'MMMM')}</p>
+                <p className="display text-[2.15rem] sm:text-[2.6rem] tabular-nums mt-2 break-words">{formatINR(stats.monthRevenue)}</p>
+                {stats.toCollectTotal > 0 && (
+                  <p className="text-sm text-foreground/75 mt-2">
+                    <span className="font-bold text-primary-300">{formatINR(stats.toCollectTotal)}</span> still to collect
+                  </p>
+                )}
+              </div>
             </Link>
 
             <div className="relative grid grid-cols-3 gap-2 mt-6">
@@ -190,14 +199,49 @@ const HeroStat = ({ to, icon: Icon, value, label, highlight }) => (
     )}
   >
     <Icon size={16} className={highlight ? 'text-primary-300' : 'text-white/50'} />
-    <p className="text-xl font-bold tabular-nums mt-1.5 leading-none">{value}</p>
+    <p className="display text-xl tabular-nums mt-2">{value}</p>
     <p className="text-xs text-white/60 mt-1">{label}</p>
   </Link>
 );
 
+// Share of this month's fees already in hand. The ring fills once on load.
+const CollectionRing = ({ collected, pending }) => {
+  const total = collected + pending;
+  const share = total > 0 ? collected / total : collected > 0 ? 1 : 0;
+  const r = 42;
+  const len = 2 * Math.PI * r;
+  return (
+    <div className="relative w-[104px] h-[104px] shrink-0" role="img" aria-label={`${Math.round(share * 100)}% of this month's fees collected`}>
+      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+        <defs>
+          <linearGradient id="ring-ember" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffb347" />
+            <stop offset="1" stopColor="#e0312a" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="hsl(0 0% 100% / 0.08)" strokeWidth="9" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="url(#ring-ember)"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={len}
+          strokeDashoffset={len * (1 - share)}
+          className="ring-fill drop-shadow-[0_0_8px_rgba(255,90,54,0.55)]"
+          style={{ '--ring-len': len }}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center display text-lg tabular-nums">{Math.round(share * 100)}%</span>
+    </div>
+  );
+};
+
 const shortcutTones = {
   primary: 'bg-primary/10 text-primary',
-  sky: 'bg-sky-500/10 text-sky-600'
+  sky: 'bg-sky-400/15 text-sky-400'
 };
 
 const Shortcut = ({ to, icon: Icon, label, tone }) => (

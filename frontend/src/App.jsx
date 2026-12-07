@@ -53,7 +53,18 @@ function App() {
         {/* Dark strip behind the iOS status bar (home-screen app uses white
             status-bar text), so the clock stays readable on light pages. */}
         <div aria-hidden="true" className="fixed top-0 inset-x-0 z-[60] h-[env(safe-area-inset-top)] bg-ink-950 pointer-events-none" />
-        <Toaster position="top-center" toastOptions={{ style: { borderRadius: '16px', fontWeight: 500 } }} />
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            style: {
+              borderRadius: '16px',
+              fontWeight: 600,
+              background: 'hsl(240 9% 11%)',
+              color: 'hsl(30 12% 95%)',
+              border: '1px solid hsl(0 0% 100% / 0.08)'
+            }
+          }}
+        />
         <Routes>
           <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />

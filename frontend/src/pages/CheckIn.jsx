@@ -94,7 +94,7 @@ const CheckIn = () => {
       <div className="w-full max-w-sm">
         {/* Gym header */}
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-ink-950 text-primary-400 flex items-center justify-center mb-4 shadow-lg shadow-ink-950/10">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-800 text-white flex items-center justify-center mb-4 glow-red">
             <Dumbbell size={28} />
           </div>
           {gymError ? (
@@ -192,7 +192,7 @@ const CheckIn = () => {
             <div
               className={cn(
                 'w-20 h-20 rounded-full mx-auto mb-5 flex items-center justify-center',
-                result.alreadyCheckedIn ? 'bg-sky-500/10 text-sky-600' : 'bg-success/10 text-success'
+                result.alreadyCheckedIn ? 'bg-sky-400/15 text-sky-400' : 'bg-success/10 text-success'
               )}
             >
               <CheckCircle2 size={40} />

@@ -37,7 +37,7 @@ const Settings = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-24 md:pb-0">
       <div>
-        <h1 className="text-[1.65rem] font-bold tracking-tight">Gym settings</h1>
+        <h1 className="display-caps text-[1.75rem]">Settings</h1>
         <p className="text-muted-foreground">Your rules for fees, renewals and pauses.</p>
       </div>
 

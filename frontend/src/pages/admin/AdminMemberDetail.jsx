@@ -296,7 +296,7 @@ const AdminMemberDetail = () => {
               member.attendance.map((record) => (
                 <div key={record.id} className="flex items-center justify-between gap-3 p-3 -mx-3 rounded-xl hover:bg-accent transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-sky-500/10 text-sky-600 shrink-0">
+                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-sky-400/15 text-sky-400 shrink-0">
                       <CheckCircle2 size={16} />
                     </div>
                     <div className="min-w-0">

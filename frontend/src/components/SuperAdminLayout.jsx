@@ -30,7 +30,7 @@ const SuperAdminLayout = () => {
   return (
     <div className="min-h-screen bg-background text-foreground md:flex">
       {/* Phone: top bar (dark so the iOS status bar stays readable) */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-30 bg-ink-950 text-white border-b border-white/10 pt-[env(safe-area-inset-top)]">
+      <header className="md:hidden fixed top-0 inset-x-0 z-30 bg-background/80 backdrop-blur-xl text-white border-b border-white/[0.06] pt-[env(safe-area-inset-top)]">
         <div className="h-14 flex items-center gap-3 px-4">
           <span className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center shrink-0">
             <ShieldCheck size={18} />
@@ -42,7 +42,7 @@ const SuperAdminLayout = () => {
       {/* Desktop: sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 h-screen sticky top-0 flex-col border-r bg-card">
         <div className="px-5 pt-6 pb-5 flex items-center gap-3">
-          <span className="w-10 h-10 rounded-xl bg-ink-950 text-primary-400 flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-800 text-white flex items-center justify-center shrink-0">
             <ShieldCheck size={20} />
           </span>
           <div className="min-w-0">

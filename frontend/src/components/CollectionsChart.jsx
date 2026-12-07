@@ -5,7 +5,7 @@ import { formatINR } from '../utils/currency';
 // Money collected per day, one column per day. Single series, so no legend —
 // the readout line above the plot names it, and tapping a column swaps the
 // readout to that day's value (the payment list below is the table view).
-const BAR_COLOR = '#2a78d6'; // categorical slot 1 — validated against the light surface
+const BAR_COLOR = '#3987e5'; // categorical slot 1, dark-surface step of the validated palette
 const HEIGHT = 120;
 
 // Round a max up to a clean gridline value: 1,000 / 2,500 / 5,000 / 10,000 …

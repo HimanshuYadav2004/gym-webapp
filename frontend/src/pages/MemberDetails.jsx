@@ -507,7 +507,7 @@ const VisitsSection = ({ memberId, member, totalVisits, onEdit }) => {
               onClick={() => onEdit(v)}
               className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-accent transition-colors"
             >
-              <span className="w-10 h-10 rounded-full bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-full bg-sky-400/15 text-sky-400 flex items-center justify-center shrink-0">
                 <CalendarCheck size={18} />
               </span>
               <span className="flex-1 min-w-0">

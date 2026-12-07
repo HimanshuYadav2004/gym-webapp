@@ -35,7 +35,7 @@ const Money = () => {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      <h1 className="text-[1.65rem] font-bold tracking-tight">Money</h1>
+      <h1 className="display-caps text-[1.75rem]">Money</h1>
 
       <div className="grid grid-cols-2 p-1 rounded-2xl bg-muted">
         {[
@@ -101,7 +101,7 @@ const ToCollect = () => {
         <p className="text-sm font-medium text-muted-foreground">To collect</p>
         {data ? (
           <>
-            <p className="text-5xl font-bold tracking-tight tabular-nums mt-1">{formatINR(total)}</p>
+            <p className="display text-[2.6rem] tabular-nums mt-2">{formatINR(total)}</p>
             <p className="text-muted-foreground mt-1">
               from {due.length} {due.length === 1 ? 'person' : 'people'}
             </p>
@@ -324,7 +324,7 @@ const Received = () => {
             {isCurrentMonth ? 'Collected this month' : `Collected in ${format(month, 'MMMM')}`}
           </p>
           {payments ? (
-            <p className="text-5xl font-bold tracking-tight tabular-nums mt-1">{formatINR(total)}</p>
+            <p className="display text-[2.6rem] tabular-nums mt-2">{formatINR(total)}</p>
           ) : (
             <Skeleton className="h-12 w-40 mt-2" />
           )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dumbbell, Check, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PhotoBackdrop } from './Photo';
 import { Input } from '@/components/ui/input';
 
 const features = [
@@ -11,36 +12,29 @@ const features = [
 
 export const BrandMark = ({ className }) => (
   <div className={cn('flex items-center gap-3', className)}>
-    <span className="w-11 h-11 rounded-2xl bg-ink-950 text-primary-400 flex items-center justify-center shadow-lg shadow-ink-950/10">
+    <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-800 text-white flex items-center justify-center glow-red">
       <Dumbbell size={22} />
     </span>
-    <span className="text-xl font-bold tracking-tight">
-      Gym<span className="text-primary">Khata</span>
+    <span className="display text-lg tracking-tight">
+      GYM<span className="text-primary">KHATA</span>
     </span>
   </div>
 );
 
-// Light form panel; on wide screens a dark brand panel sits on the left.
+// Form panel; on wide screens a poster panel with drawn light streaks sits on the left.
 const AuthLayout = ({ children, wide = false }) => (
-  <div className="min-h-[100dvh] flex bg-background text-foreground">
-    <div className="hidden lg:flex lg:w-[42%] relative overflow-hidden bg-ink-950 text-white flex-col justify-between p-12 shrink-0">
-      <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-primary-600/30 rounded-full blur-[100px]" />
-      <div className="pointer-events-none absolute -bottom-32 -left-16 w-96 h-96 bg-primary-500/10 rounded-full blur-[100px]" />
+  <div className="min-h-[100dvh] flex text-foreground">
+    <div className="hidden lg:flex lg:w-[44%] relative overflow-hidden bg-black text-white flex-col justify-between p-12 shrink-0 border-r border-white/[0.06]">
+      <PhotoBackdrop src="/photos/training.webp" position="50% 20%" />
+      <div className="streaks" />
 
-      <div className="relative flex items-center gap-3">
-        <span className="w-11 h-11 rounded-2xl bg-white/10 text-primary-400 flex items-center justify-center">
-          <Dumbbell size={22} />
-        </span>
-        <span className="text-xl font-bold tracking-tight">
-          Gym<span className="text-primary-400">Khata</span>
-        </span>
-      </div>
+      <BrandMark className="relative" />
 
       <div className="relative">
-        <h2 className="text-4xl font-bold tracking-tight leading-tight mb-4">
-          Run your gym
+        <h2 className="display-caps text-5xl mb-6">
+          <span className="text-primary">Run your gym</span>
           <br />
-          from your phone.
+          from your phone
         </h2>
         <p className="text-white/60 max-w-sm leading-relaxed">Members, fees and attendance, easy enough for anyone at the front desk.</p>
         <div className="mt-8 space-y-3">

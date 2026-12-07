@@ -15,7 +15,7 @@ const countFormat = (n) => Math.round(n).toLocaleString('en-IN');
 const actionMeta = {
   'license.extend': { label: 'Extended license', icon: ShieldPlus, chip: 'bg-success/10 text-success' },
   'license.suspend': { label: 'Suspended access', icon: ShieldOff, chip: 'bg-destructive/10 text-destructive' },
-  'license.activate': { label: 'Reactivated', icon: ShieldCheck, chip: 'bg-sky-500/10 text-sky-600' },
+  'license.activate': { label: 'Reactivated', icon: ShieldCheck, chip: 'bg-sky-400/15 text-sky-400' },
   'license.approve': { label: 'Approved gym', icon: UserCheck, chip: 'bg-success/10 text-success' },
   'license.reject': { label: 'Rejected gym', icon: X, chip: 'bg-destructive/10 text-destructive' },
 };
@@ -90,9 +90,9 @@ const AdminDashboard = () => {
 
   const cards = [
     { title: 'Total Gyms', value: stats.totalGyms, icon: Building2, chip: 'bg-primary/10 text-primary', spot: 'rgb(239 68 68 / 0.18)' },
-    { title: 'Total Members', value: stats.totalMembers, icon: Users, chip: 'bg-sky-500/10 text-sky-600', spot: 'rgb(2 132 199 / 0.18)' },
+    { title: 'Total Members', value: stats.totalMembers, icon: Users, chip: 'bg-sky-400/15 text-sky-400', spot: 'rgb(2 132 199 / 0.18)' },
     { title: 'Revenue Collected', value: stats.totalRevenue, format: formatINR, icon: IndianRupee, chip: 'bg-success/10 text-success', spot: 'rgb(16 185 129 / 0.18)' },
-    { title: 'Active Licenses', value: stats.byStatus.active, icon: ShieldCheck, chip: 'bg-violet-500/10 text-violet-600', spot: 'rgb(124 58 237 / 0.18)' },
+    { title: 'Active Licenses', value: stats.byStatus.active, icon: ShieldCheck, chip: 'bg-violet-400/15 text-violet-400', spot: 'rgb(124 58 237 / 0.18)' },
   ];
 
   return (

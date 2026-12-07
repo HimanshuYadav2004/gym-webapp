@@ -98,7 +98,7 @@ const Attendance = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-[1.65rem] font-bold tracking-tight">Attendance</h1>
+        <h1 className="display-caps text-[1.75rem]">Attendance</h1>
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
           Live
@@ -109,11 +109,11 @@ const Attendance = () => {
       <section className="grid grid-cols-2 gap-3">
         <div className="surface p-4">
           <p className="text-sm text-muted-foreground">Came today</p>
-          {today ? <p className="text-4xl font-bold tabular-nums mt-1">{today.length}</p> : <Skeleton className="h-10 w-12 mt-1" />}
+          {today ? <p className="display text-[2.2rem] tabular-nums mt-2">{today.length}</p> : <Skeleton className="h-10 w-12 mt-1" />}
         </div>
         <div className="surface p-4">
           <p className="text-sm text-muted-foreground">In the gym now</p>
-          {today ? <p className="text-4xl font-bold tabular-nums mt-1 text-success">{inGym}</p> : <Skeleton className="h-10 w-12 mt-1" />}
+          {today ? <p className="display text-[2.2rem] tabular-nums mt-2 text-success">{inGym}</p> : <Skeleton className="h-10 w-12 mt-1" />}
         </div>
       </section>
 

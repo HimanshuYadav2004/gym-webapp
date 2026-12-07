@@ -15,8 +15,8 @@ export default defineConfig({
         description: 'Members, payments, attendance & QR check-in for your gym',
         start_url: '/',
         display: 'standalone',
-        background_color: '#f6f7f9',
-        theme_color: '#0c0d11',
+        background_color: '#09090c',
+        theme_color: '#09090c',
         orientation: 'portrait',
         icons: [
           { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },

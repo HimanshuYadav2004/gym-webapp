@@ -64,9 +64,9 @@ const Layout = () => {
       {/* ---------- Phone: top bar ----------
           Always dark: as an iOS home-screen app the status bar text is white
           (black-translucent), so a light bar would hide the clock and battery. */}
-      <header className="md:hidden fixed top-0 inset-x-0 z-30 bg-ink-950 text-white border-b border-white/10 pt-[env(safe-area-inset-top)]">
+      <header className="md:hidden fixed top-0 inset-x-0 z-30 bg-background/80 backdrop-blur-xl text-white border-b border-white/[0.06] pt-[env(safe-area-inset-top)]">
         <div className="h-14 flex items-center gap-3 px-4">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 shrink-0">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-800 text-white shrink-0">
             <Dumbbell size={18} />
           </div>
           <p className="font-semibold text-lg truncate">{user?.gymName || 'My Gym'}</p>
@@ -76,7 +76,7 @@ const Layout = () => {
       {/* ---------- Desktop: sidebar ---------- */}
       <aside className="hidden md:flex w-64 shrink-0 h-screen sticky top-0 flex-col border-r bg-card">
         <div className="px-5 pt-6 pb-5 flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary shrink-0">
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-800 text-white shrink-0">
             <Dumbbell size={20} />
           </div>
           <div className="min-w-0">

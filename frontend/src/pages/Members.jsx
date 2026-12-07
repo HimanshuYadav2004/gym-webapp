@@ -121,7 +121,7 @@ const Members = () => {
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between gap-3 mb-3">
         <div>
-          <h1 className="text-2xl font-bold">Members</h1>
+          <h1 className="display-caps text-[1.75rem]">Members</h1>
           {!loading && (
             <p className="text-muted-foreground">
               {counts.all} {counts.all === 1 ? 'person' : 'people'}
