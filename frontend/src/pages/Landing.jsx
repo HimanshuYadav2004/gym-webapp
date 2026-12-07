@@ -7,7 +7,7 @@ const features = [
   {
     icon: IndianRupee,
     title: 'Know who has to pay',
-    text: 'Every morning, see whose plan ended or ends this week — and how much they owe.'
+    text: 'Every morning, see whose plan ended or ends this week, and how much they owe.'
   },
   {
     icon: MessageCircle,
@@ -17,7 +17,7 @@ const features = [
   {
     icon: Users,
     title: 'Add a member in a minute',
-    text: 'Name, phone, plan and payment — three simple steps, all saved together.'
+    text: 'Name, phone, plan and payment, saved together in three steps.'
   },
   {
     icon: QrCode,
@@ -26,7 +26,7 @@ const features = [
   }
 ];
 
-const steps = ['Register your gym', 'Add your members', 'Open GymFlow every morning'];
+const steps = ['Register your gym', 'Add your members', 'Open GymKhata every morning'];
 
 const Landing = () => (
   <div className="min-h-[100dvh] bg-background text-foreground">
@@ -58,7 +58,7 @@ const Landing = () => (
           <span className="text-primary">from your phone.</span>
         </h1>
         <p className="text-lg text-muted-foreground mt-5 max-w-md leading-relaxed">
-          Members, fees and attendance in one simple app. No spreadsheets, no registers — if you can use WhatsApp, you can use GymFlow.
+          Members, fees and attendance in one app, so the paper register can go. If you can use WhatsApp, you can use GymKhata.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 mt-8">
           <Button asChild size="lg">
@@ -71,7 +71,7 @@ const Landing = () => (
           </Button>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-muted-foreground">
-          {['Works on any phone', 'Add to home screen like an app', 'Your data stays private'].map((t) => (
+          {['Works on any phone', 'Add to home screen like an app', 'Each gym sees only its own members'].map((t) => (
             <span key={t} className="flex items-center gap-2">
               <Check size={16} className="text-success" strokeWidth={3} /> {t}
             </span>
@@ -85,7 +85,7 @@ const Landing = () => (
     {/* Features */}
     <section className="bg-card border-y border-border/70">
       <div className="max-w-6xl mx-auto px-5 md:px-8 py-16 md:py-24">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight max-w-xl">Everything you do at the front desk, made simple.</h2>
+        <h2 className="text-3xl md:text-4xl font-bold tracking-tight max-w-xl">Fees, members and attendance, all from your phone.</h2>
         <div className="grid sm:grid-cols-2 gap-4 mt-10">
           {features.map((f) => (
             <div key={f.title} className="rounded-3xl bg-background p-6">
@@ -118,7 +118,7 @@ const Landing = () => (
         <Smartphone className="relative text-primary-300" size={32} />
         <p className="relative text-2xl font-bold mt-4">Keep it on your home screen</p>
         <p className="relative text-white/70 mt-2 leading-relaxed">
-          Open GymFlow in your phone’s browser, tap Share, then “Add to Home Screen”. It opens like any other app.
+          Open GymKhata in your phone’s browser, tap Share, then “Add to Home Screen”. It opens like any other app.
         </p>
       </div>
     </section>
@@ -126,8 +126,8 @@ const Landing = () => (
     {/* CTA */}
     <section className="max-w-6xl mx-auto px-5 md:px-8 pb-20">
       <div className="surface p-8 md:p-12 text-center">
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Ready to stop chasing fees?</h2>
-        <p className="text-muted-foreground mt-3">Register your gym — we’ll approve you shortly after.</p>
+        <h2 className="text-3xl md:text-4xl font-bold tracking-tight">Stop chasing fees on paper</h2>
+        <p className="text-muted-foreground mt-3">Register your gym. We check every new gym before it goes live.</p>
         <Button asChild size="lg" className="mt-8">
           <Link to="/register">
             Register your gym <ArrowRight />
@@ -139,7 +139,7 @@ const Landing = () => (
     <footer className="border-t border-border/70">
       <div className="max-w-6xl mx-auto px-5 md:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <BrandMark />
-        <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} GymFlow</p>
+        <p className="text-sm text-muted-foreground">&copy; {new Date().getFullYear()} GymKhata</p>
       </div>
     </footer>
   </div>

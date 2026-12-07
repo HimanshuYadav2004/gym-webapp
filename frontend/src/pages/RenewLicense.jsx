@@ -48,7 +48,7 @@ const RenewLicense = () => {
     try {
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
-        toast.error('Could not load payment gateway — check your connection');
+        toast.error('Could not open the payment page. Check your internet and try again.');
         setPaying(false);
         return;
       }
@@ -60,8 +60,8 @@ const RenewLicense = () => {
         amount: order.amount,
         currency: order.currency,
         order_id: order.orderId,
-        name: 'GymFlow',
-        description: `${license?.licensePlan || 'Monthly'} plan renewal — ${order.gymName}`,
+        name: 'GymKhata',
+        description: `${license?.licensePlan || 'Monthly'} plan renewal for ${order.gymName}`,
         prefill: {
           name: order.gymName,
           email: order.email,
@@ -75,7 +75,7 @@ const RenewLicense = () => {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature
             });
-            toast.success('Payment successful — welcome back!');
+            toast.success('Payment received. Welcome back!');
             setLicense(res.data.license);
             setTimeout(() => navigate('/dashboard'), 900);
           } catch (error) {
@@ -129,8 +129,8 @@ const RenewLicense = () => {
             </h1>
             <p className="text-muted-foreground mt-1">
               {isExpired && !suspended
-                ? `${user?.gymName || 'Your gym'}'s GymFlow plan ended on ${format(new Date(license.licenseExpiresAt), 'd MMMM yyyy')}. Your data is safe — pay to continue.`
-                : `Pay to continue using GymFlow for ${user?.gymName || 'your gym'}. Your data is safe.`}
+                ? `${user?.gymName || 'Your gym'}'s GymKhata plan ended on ${format(new Date(license.licenseExpiresAt), 'd MMMM yyyy')}. Your data is safe. Pay to continue.`
+                : `Pay to continue using GymKhata for ${user?.gymName || 'your gym'}. Your data is safe.`}
             </p>
 
             <div className="rounded-2xl bg-muted/60 p-5 my-6">

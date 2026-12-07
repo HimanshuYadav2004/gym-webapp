@@ -89,7 +89,7 @@ const Dashboard = () => {
         <section className="surface p-5 space-y-3">
           <div>
             <h2 className="section-title">Let’s set up your gym</h2>
-            <p className="text-muted-foreground">Start here — it only takes a minute.</p>
+            <p className="text-muted-foreground">Start here. It takes about a minute.</p>
           </div>
           <SetupStep n={1} icon={UserPlus} title="Add your first member" desc="Name, phone and their plan" onClick={() => navigate('/members/add')} />
           <SetupStep n={2} icon={QrCode} title="Print your check-in QR" desc="Stick it at the entrance" onClick={() => navigate('/attendance')} />

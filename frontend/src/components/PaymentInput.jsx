@@ -102,7 +102,7 @@ const PaymentInput = ({ total, value: raw, onChange, fullLabel, allowNone = true
           {total > 0 && (value.choice === 'other' || value.rows.length > 1) && paid > 0 && (
             <p className={cn('text-sm font-medium', diff > 0 ? 'text-destructive' : diff < 0 ? 'text-success' : 'text-muted-foreground')}>
               {value.choice === 'full' && Math.abs(diff) >= 0.01
-                ? `The parts add up to ${formatINR(paid)} — should be ${formatINR(total)}`
+                ? `The parts add up to ${formatINR(paid)}, but the total is ${formatINR(total)}`
                 : diff > 0
                   ? `${formatINR(diff)} will stay due`
                   : diff < 0

@@ -23,7 +23,7 @@ const ResetPassword = () => {
     setLoading(true);
     try {
       await axios.post('/api/auth/reset-password', { token, newPassword: password });
-      toast.success('Password changed — please sign in');
+      toast.success('Password changed. Please sign in.');
       navigate('/login');
     } catch (error) {
       toast.error(error.response?.data?.error || 'Could not change the password');

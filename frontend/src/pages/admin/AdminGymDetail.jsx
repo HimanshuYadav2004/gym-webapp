@@ -122,7 +122,7 @@ const AdminGymDetail = () => {
                   <Pencil size={12} />
                 </button>
               </div>
-              <p className="font-bold text-foreground mt-1.5">{gym.licensePlan} — {formatINR(gym.licenseAmount)}</p>
+              <p className="font-bold text-foreground mt-1.5">{gym.licensePlan} · {formatINR(gym.licenseAmount)}</p>
             </div>
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Expires</p>
@@ -328,7 +328,7 @@ const PricingModal = ({ gym, onClose, onSuccess }) => {
               required
             />
             <p className="text-xs text-muted-foreground mt-1.5">
-              Applies from this gym's next renewal — it does not change their current expiry date.
+              Applies from this gym's next renewal. Their current expiry date stays the same.
             </p>
           </div>
           <div className="flex gap-2 pt-1">
@@ -372,7 +372,7 @@ const AddMemberModal = ({ gymOwnerId, onClose, onSuccess }) => {
         phoneNumber: toStoredPhone(formData.phoneNumber),
         gymOwnerId
       });
-      toast.success('Member added successfully!');
+      toast.success('Member added');
       onSuccess();
       onClose();
     } catch (error) {

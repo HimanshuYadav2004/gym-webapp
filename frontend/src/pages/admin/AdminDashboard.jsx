@@ -109,7 +109,7 @@ const AdminDashboard = () => {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
             Platform Overview
           </h1>
-          <p className="text-muted-foreground mt-3">Every gym running on GymFlow, in one place.</p>
+          <p className="text-muted-foreground mt-3">Every gym on GymKhata.</p>
         </div>
       </div>
 
@@ -273,7 +273,7 @@ const AdminDashboard = () => {
                     <div className="min-w-0">
                       <p className="text-sm text-foreground">
                         <span className="font-medium">{meta.label}</span>
-                        {log.targetGymName && <span className="text-muted-foreground"> — {log.targetGymName}</span>}
+                        {log.targetGymName && <span className="text-muted-foreground"> · {log.targetGymName}</span>}
                         {log.details && <span className="text-muted-foreground"> ({log.details})</span>}
                       </p>
                       <p className="text-xs text-muted-foreground">by {log.actorEmail}</p>

@@ -1,6 +1,6 @@
 # 🚀 Deployment Guide
 
-This guide will walk you through deploying your Gym Management System using Supabase, Render, and Vercel.
+This guide will walk you through deploying GymKhata using Supabase, Render, and Vercel.
 
 ## 📋 Prerequisites
 
@@ -309,4 +309,4 @@ If you encounter issues:
 
 ---
 
-**Your Gym Management System is now live! 🏋️‍♂️**
+**GymKhata is now live! 🏋️‍♂️**

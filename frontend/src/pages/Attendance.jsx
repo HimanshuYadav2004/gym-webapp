@@ -338,7 +338,7 @@ const LocationLock = () => {
         try {
           await axios.put('/api/attendance/location', { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
           setStatus((s) => ({ ...s, isSet: true }));
-          toast.success('Done — members can only check in at the gym now');
+          toast.success('Members can now check in only at the gym');
         } catch {
           toast.error('Could not save the gym’s location');
         } finally {

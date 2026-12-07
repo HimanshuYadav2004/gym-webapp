@@ -54,7 +54,7 @@ const AdminAuditLog = () => {
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                       <p className="font-medium text-foreground">
                         {meta.label}
-                        {log.targetGymName && <span className="text-muted-foreground font-normal"> — {log.targetGymName}</span>}
+                        {log.targetGymName && <span className="text-muted-foreground font-normal"> · {log.targetGymName}</span>}
                       </p>
                       <p className="text-xs text-muted-foreground shrink-0">
                         {format(new Date(log.createdAt), 'MMM dd, yyyy · hh:mm a')}

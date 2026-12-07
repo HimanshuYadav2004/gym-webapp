@@ -108,7 +108,7 @@ export const PlanPicker = ({ plans, plan, onChange, startDate, onStartDate, star
         <div className="space-y-5 rounded-2xl bg-card border p-4">
           {custom && (
             <>
-              <Field label="Plan name" htmlFor="planName" hint="Use words, e.g. “2 Months” — not the price">
+              <Field label="Plan name" htmlFor="planName" hint="Use words, like “2 Months”, not the price">
                 <Input
                   id="planName"
                   value={plan.planName}

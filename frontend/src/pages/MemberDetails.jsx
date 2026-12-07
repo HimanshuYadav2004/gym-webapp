@@ -122,7 +122,7 @@ const MemberDetails = () => {
   };
 
   const deleteCharge = async (charge) => {
-    if (!window.confirm(`Remove “${chargeLabel(charge.kind)}” (${formatINR(Math.abs(charge.amount))})?`)) return;
+    if (!window.confirm(`Remove “${chargeLabel(charge.kind, charge.amount)}” (${formatINR(Math.abs(charge.amount))})?`)) return;
     try {
       await axios.delete(`/api/charges/${charge.id}`);
       toast.success('Removed');
@@ -293,7 +293,7 @@ const MemberDetails = () => {
             <MenuRow
               icon={PauseCircle}
               label={isPaused(plan) || (plan.pausedUntil && new Date(plan.pausedUntil) > new Date()) ? 'Plan is paused' : 'Pause plan'}
-              hint="Travel or injury — end date moves out"
+              hint="For travel or injury. Moves the end date later."
               onClick={() => setSheet('pause')}
             />
           )}
@@ -388,14 +388,15 @@ const AccountHistory = ({ member, onPayment, onPlan, onCharge }) => {
                 />
               );
             }
-            const waiver = record.kind === 'waiver';
+            // Waivers and opening advances lower what they owe (negative amounts).
+            const waiver = Number(record.amount) < 0;
             return (
               <Row
                 key={`c-${record.id}`}
                 onClick={() => onCharge(record)}
                 icon={waiver ? BadgePercent : HandCoins}
                 iconClass={waiver ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}
-                title={chargeLabel(record.kind)}
+                title={chargeLabel(record.kind, record.amount)}
                 sub={`${format(date, 'd MMM yyyy')}${record.description ? ` · ${record.description}` : ''}`}
                 amount={waiver ? `−${formatINR(Math.abs(record.amount))}` : formatINR(record.amount)}
                 amountClass={waiver ? 'text-success' : undefined}

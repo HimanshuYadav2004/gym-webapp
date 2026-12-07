@@ -1,4 +1,4 @@
-# Gym Membership Management System
+# GymKhata
 
 A comprehensive web-based gym membership management system that allows gym owners to efficiently manage members, track payments, monitor attendance, and get alerts for due memberships.
 

@@ -38,7 +38,7 @@ const ForgotPassword = () => {
             If <span className="font-semibold text-foreground">{email}</span> is registered, a reset link is on its way.
           </p>
           <p className="text-sm text-muted-foreground mt-4">
-            No email service is connected yet — the reset link is printed in the backend server log for now.
+            No email service is connected yet, so for now the reset link is printed in the backend server log.
           </p>
           <Button asChild size="lg" variant="secondary" className="w-full mt-8">
             <Link to="/login">

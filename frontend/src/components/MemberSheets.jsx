@@ -45,7 +45,7 @@ const smartStart = (current, settings) => {
   if (end >= today) return { date: end, hint: 'Starts when the current plan ends' };
   const ago = -daysUntil(end);
   if (ago <= settings.graceDays) return { date: end, hint: `Back-dated to when the plan ended (renewed within ${settings.graceDays} days)` };
-  return { date: today, hint: 'Starts today — they were away' };
+  return { date: today, hint: 'Starts today because they were away' };
 };
 
 const methodsText = (payments) =>
@@ -226,7 +226,7 @@ export const CollectSheet = ({ open, onOpenChange, member, balance, onDone }) =>
       open={open}
       onOpenChange={onOpenChange}
       title={due > 0 ? `Collect ${formatINR(due)}` : 'Take an advance'}
-      description={due > 0 ? `${member.fullName} owes this from earlier` : `${member.fullName} owes nothing — extra money is kept as advance`}
+      description={due > 0 ? `${member.fullName} owes this from earlier` : `${member.fullName} owes nothing. Anything paid now is kept as advance.`}
       footer={
         <Button size="lg" className="w-full" disabled={paid <= 0 || !isPaymentValid(payment, due) || saving} onClick={save}>
           {saving ? 'Saving…' : paid > 0 ? `Save ${formatINR(paid)}` : 'Save payment'}
@@ -699,12 +699,16 @@ const CHARGE_TYPES = [
   { value: 'product', label: 'Supplements / product' },
   { value: 'admission', label: 'Admission fee' },
   { value: 'penalty', label: 'Late fee / penalty' },
-  { value: 'opening_balance', label: 'Old dues (before GymFlow)' },
+  { value: 'opening_balance', label: 'Old dues (before GymKhata)' },
   { value: 'other', label: 'Something else' }
 ];
 
-export const chargeLabel = (kind) =>
-  kind === 'waiver' ? 'Dues forgiven' : CHARGE_TYPES.find((c) => c.value === kind)?.label || 'Charge';
+// `amount` matters for opening balances: negative = advance carried over from before GymKhata.
+export const chargeLabel = (kind, amount = 0) => {
+  if (kind === 'waiver') return 'Dues forgiven';
+  if (kind === 'opening_balance' && Number(amount) < 0) return 'Advance (before GymKhata)';
+  return CHARGE_TYPES.find((c) => c.value === kind)?.label || 'Charge';
+};
 
 export const AddChargeSheet = ({ open, onOpenChange, member, onDone }) => {
   const settings = useGymSettings();
@@ -758,7 +762,7 @@ export const AddChargeSheet = ({ open, onOpenChange, member, onDone }) => {
         <Field
           label="Amount"
           htmlFor="chargeAmount"
-          hint={kind === 'opening_balance' ? 'Money they already owed before you started using GymFlow' : null}
+          hint={kind === 'opening_balance' ? 'Money they already owed before you started using GymKhata' : null}
         >
           <MoneyInput id="chargeAmount" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>

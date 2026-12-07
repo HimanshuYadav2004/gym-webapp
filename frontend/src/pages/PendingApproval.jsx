@@ -26,7 +26,7 @@ const PendingApproval = () => {
         if ((owner.licenseStatus === 'trial' || owner.licenseStatus === 'active') && !redirected.current) {
           redirected.current = true;
           login(localStorage.getItem('token'), owner);
-          toast.success('You’re approved! Welcome to GymFlow.');
+          toast.success('You’re approved! Welcome to GymKhata.');
           navigate('/dashboard');
         }
       } catch {
@@ -66,7 +66,7 @@ const PendingApproval = () => {
               <h1 className="text-2xl font-bold tracking-tight">Not approved</h1>
               <p className="text-muted-foreground mt-2">
                 The registration for <span className="font-semibold text-foreground">{user?.gymName}</span> wasn’t approved. Please contact
-                the GymFlow team if you think this is a mistake.
+                the GymKhata team if you think this is a mistake.
               </p>
             </>
           ) : (
@@ -74,7 +74,7 @@ const PendingApproval = () => {
               <h1 className="text-2xl font-bold tracking-tight">Almost there!</h1>
               <p className="text-muted-foreground mt-2">
                 We’re checking the details for <span className="font-semibold text-foreground">{user?.gymName}</span>. This page opens
-                your gym by itself as soon as you’re approved — you can keep it open.
+                your gym by itself as soon as you’re approved, so you can keep it open.
               </p>
               <p className="flex items-center justify-center gap-2 mt-5 text-sm text-muted-foreground">
                 <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />

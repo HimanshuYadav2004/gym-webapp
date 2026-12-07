@@ -15,7 +15,7 @@ export const BrandMark = ({ className }) => (
       <Dumbbell size={22} />
     </span>
     <span className="text-xl font-bold tracking-tight">
-      Gym<span className="text-primary">Flow</span>
+      Gym<span className="text-primary">Khata</span>
     </span>
   </div>
 );
@@ -32,7 +32,7 @@ const AuthLayout = ({ children, wide = false }) => (
           <Dumbbell size={22} />
         </span>
         <span className="text-xl font-bold tracking-tight">
-          Gym<span className="text-primary-400">Flow</span>
+          Gym<span className="text-primary-400">Khata</span>
         </span>
       </div>
 
@@ -42,7 +42,7 @@ const AuthLayout = ({ children, wide = false }) => (
           <br />
           from your phone.
         </h2>
-        <p className="text-white/60 max-w-sm leading-relaxed">Members, fees and attendance — simple enough for anyone at the front desk.</p>
+        <p className="text-white/60 max-w-sm leading-relaxed">Members, fees and attendance, easy enough for anyone at the front desk.</p>
         <div className="mt-8 space-y-3">
           {features.map((f) => (
             <div key={f} className="flex items-center gap-3 text-white/80">
@@ -55,7 +55,7 @@ const AuthLayout = ({ children, wide = false }) => (
         </div>
       </div>
 
-      <p className="relative text-sm text-white/40">&copy; {new Date().getFullYear()} GymFlow</p>
+      <p className="relative text-sm text-white/40">&copy; {new Date().getFullYear()} GymKhata</p>
     </div>
 
     <div className="flex-1 flex flex-col items-center justify-center px-5 py-10 pt-[calc(2.5rem+env(safe-area-inset-top))]">

@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['gym-icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'GymFlow — Gym Management',
-        short_name: 'GymFlow',
+        name: 'GymKhata: gym fees and members',
+        short_name: 'GymKhata',
         description: 'Members, payments, attendance & QR check-in for your gym',
         start_url: '/',
         display: 'standalone',

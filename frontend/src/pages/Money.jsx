@@ -183,7 +183,7 @@ const Lapsed = ({ members, gymName, after }) => {
             const first = m.fullName.split(' ')[0];
             const wa = whatsappLink(
               m.phoneNumber,
-              `Hi ${first}, we miss you at ${gymName || 'the gym'}! 💪 Come back this week — we’d love to see you again.`
+              `Hi ${first}, we miss you at ${gymName || 'the gym'}! 💪 Come back this week. We’d love to see you again.`
             );
             const tel = callLink(m.phoneNumber);
             return (

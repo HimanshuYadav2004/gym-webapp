@@ -211,7 +211,7 @@ const AddMember = () => {
             </label>
             <div className="text-sm text-muted-foreground">
               <p className="font-semibold text-foreground">{photoPreview ? 'Photo added' : 'Add a photo'}</p>
-              <p>Optional — tap the circle</p>
+              <p>Optional. Tap the circle to add one.</p>
             </div>
           </div>
 
@@ -315,7 +315,7 @@ const AddMember = () => {
           />
 
           <button type="button" onClick={skipPlan} className="w-full text-center text-muted-foreground font-medium py-3">
-            Skip — add a plan later
+            Skip and add a plan later
           </button>
         </div>
       )}

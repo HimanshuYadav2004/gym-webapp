@@ -62,7 +62,7 @@ export const EditMemberModal = ({ member, onClose, onSuccess }) => {
       await axios.put(`/api/members/${member.id}`, data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      toast.success('Member updated successfully!');
+      toast.success('Member updated');
       onSuccess();
       onClose();
     } catch (error) {
@@ -247,10 +247,10 @@ export const MembershipModal = ({ memberId, membership, onClose, onSuccess }) =>
     try {
       if (isEdit) {
         await axios.put(`/api/memberships/${membership.id}`, formData);
-        toast.success('Membership updated successfully!');
+        toast.success('Plan updated');
       } else {
         await axios.post('/api/memberships', { ...formData, memberId });
-        toast.success('Membership added successfully!');
+        toast.success('Plan added');
       }
       onSuccess();
       onClose();
@@ -389,10 +389,10 @@ export const PaymentModal = ({ memberId, payment, onClose, onSuccess }) => {
     try {
       if (isEdit) {
         await axios.put(`/api/payments/${payment.id}`, formData);
-        toast.success('Payment updated successfully!');
+        toast.success('Payment updated');
       } else {
         await axios.post('/api/payments', { ...formData, memberId });
-        toast.success('Payment recorded successfully!');
+        toast.success('Payment saved');
       }
       onSuccess();
       onClose();
@@ -495,7 +495,7 @@ export const AttendanceModal = ({ record, onClose, onSuccess }) => {
         checkInTime: formData.checkInTime ? new Date(formData.checkInTime).toISOString() : undefined,
         checkOutTime: formData.checkOutTime ? new Date(formData.checkOutTime).toISOString() : ''
       });
-      toast.success('Attendance updated successfully!');
+      toast.success('Visit updated');
       onSuccess();
       onClose();
     } catch (error) {

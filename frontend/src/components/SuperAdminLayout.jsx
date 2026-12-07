@@ -35,7 +35,7 @@ const SuperAdminLayout = () => {
           <span className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center shrink-0">
             <ShieldCheck size={18} />
           </span>
-          <p className="font-semibold text-lg">GymFlow Admin</p>
+          <p className="font-semibold text-lg">GymKhata Admin</p>
         </div>
       </header>
 
@@ -46,7 +46,7 @@ const SuperAdminLayout = () => {
             <ShieldCheck size={20} />
           </span>
           <div className="min-w-0">
-            <p className="font-semibold">GymFlow Admin</p>
+            <p className="font-semibold">GymKhata Admin</p>
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
         </div>
