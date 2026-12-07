@@ -154,7 +154,7 @@ model Payment {
 
 // Anything the member owes besides plan fees: admission fee, personal
 // training, locker, products, penalties, or an opening balance carried over
-// from before GymFlow. A waiver is a negative charge (forgives dues without
+// from before GymKhata. A waiver is a negative charge (forgives dues without
 // counting as money collected).
 model Charge {
   id          String   @id @default(uuid())

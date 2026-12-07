@@ -193,7 +193,7 @@ export const renewAndCollect = async (req, res) => {
       ops.push(prisma.charge.create({ data: { memberId, kind: 'admission', amount: fee, description: 'Re-joining fee' } }));
     }
     for (const p of payments) {
-      ops.push(prisma.payment.create({ data: { ...p, memberId, remarks: `Renewal — ${String(planName).trim()}` } }));
+      ops.push(prisma.payment.create({ data: { ...p, memberId, remarks: `Renewal: ${String(planName).trim()}` } }));
     }
     // Someone renewing is back — reactivate them if they'd been marked inactive.
     if (!member.isActive) {
@@ -232,7 +232,7 @@ export const pauseMembership = async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     if (new Date(membership.endDate) < today) {
-      return res.status(400).json({ error: 'This plan has already ended — renew it instead' });
+      return res.status(400).json({ error: 'This plan has already ended. Renew it instead.' });
     }
     const from = req.body.from ? new Date(req.body.from) : today;
     const until = new Date(from);

@@ -104,7 +104,7 @@ export const createRenewalOrder = async (req, res) => {
   } catch (error) {
     console.error('Create renewal order error:', error);
     const message = error.message?.includes('not configured')
-      ? 'Payments are not configured yet — set RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET on the server'
+      ? 'Payments are not set up yet. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET on the server.'
       : 'Failed to create payment order';
     res.status(500).json({ error: message });
   }

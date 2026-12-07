@@ -113,7 +113,7 @@ export const onboardMember = async (req, res) => {
         }),
         ...(payments.length > 0 && {
           payments: {
-            create: payments.map((p) => ({ ...p, remarks: hasPlan ? `Joining — ${clean(planName)}` : 'Joining' }))
+            create: payments.map((p) => ({ ...p, remarks: hasPlan ? `Joining: ${clean(planName)}` : 'Joining' }))
           }
         })
       },

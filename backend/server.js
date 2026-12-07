@@ -21,6 +21,11 @@ import { startAutoCheckoutJob } from './jobs/autoCheckout.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render puts exactly one proxy in front of the app. Trusting that one hop
+// lets req.ip (and so the rate limiters) see each visitor's real address
+// instead of counting everyone as the proxy.
+app.set('trust proxy', 1);
+
 // Middleware
 // CSP is disabled here — this server only serves JSON + uploaded images, never
 // HTML, so a page-oriented CSP has nothing to protect and would only risk
@@ -65,7 +70,7 @@ app.use('/api', accountRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Gym Management API is running' });
+  res.json({ status: 'OK', message: 'GymKhata API is running' });
 });
 
 // Error handling middleware — full detail stays server-side only; a client

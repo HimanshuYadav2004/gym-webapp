@@ -111,7 +111,7 @@ export const confirmCheckIn = async (req, res) => {
       const distance = distanceMeters(latitude, longitude, gymOwner.gymLatitude, gymOwner.gymLongitude);
       if (distance > gymOwner.checkinRadiusMeters) {
         return res.status(403).json({
-          error: `You need to be at the gym to check in — you're about ${Math.round(distance)}m away.`,
+          error: `You need to be at the gym to check in. You're about ${Math.round(distance)}m away.`,
           tooFar: true
         });
       }

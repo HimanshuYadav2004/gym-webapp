@@ -53,7 +53,7 @@ export const registerGymOwner = async (req, res) => {
     const token = signToken(gymOwner);
 
     res.status(201).json({
-      message: 'Registration submitted — awaiting admin approval',
+      message: 'Registration received. Waiting for approval.',
       token,
       gymOwner
     });
